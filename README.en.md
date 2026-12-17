@@ -30,7 +30,7 @@
 
 | Plugin | Version | Platforms | Description | Docs & Download |
 | :--- | :--- | :--- | :--- | :--- |
-| **[usage-monitor](./plugins/usage-monitor)** | `1.0.0` | `macOS` | Native floating HUD anchored to Antigravity's left sidebar: live session context bar, separate Gemini/Claude `5h` & weekly quotas, edge auto-hide, dedicated popup settings panel (display toggles, width & shared opacity), and adjacent `1d/7d/30d` usage dashboard. | [English](./plugins/usage-monitor/README.en.md) · [中文文档](./plugins/usage-monitor/README.md) |
+| **[usage-monitor](./plugins/usage-monitor)** | `1.0.0` | `macOS` | Native floating HUD anchored to Antigravity's left sidebar: live session context bar, separate Gemini/Claude `5h` & weekly quotas, edge auto-hide, dedicated popup settings panel (display toggles, width & shared opacity), and adjacent `1d/7d/30d` usage dashboard. | [English](./plugins/usage-monitor/README.en.md) · [中文文档](./plugins/usage-monitor/README.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.0.0) |
 | **[office-opener](./plugins/office-opener)** | `1.0.0` | `macOS` · `Windows` · `Linux` | Renders `.doc`/`.docx`, `.pdf`, `.ppt`/`.pptx`, `.xls`/`.xlsx`, and `.wps` links inline inside Antigravity chat as clickable cards to launch **WPS Office**, **Microsoft Office**, or the system default app. | [English](./plugins/office-opener/README.en.md) · [中文文档](./plugins/office-opener/README.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0) |
 
 ---
