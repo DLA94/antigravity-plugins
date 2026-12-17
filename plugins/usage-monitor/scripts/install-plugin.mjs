@@ -53,8 +53,8 @@ function main() {
   copyFileEnsuringDir(path.join(projectRoot, "bin/start.sh"), path.join(targetDir, "bin/start.sh"), 0o755);
   copyFileEnsuringDir(path.join(projectRoot, "assets/logo.svg"), path.join(targetDir, "assets/logo.svg"));
   copyFileEnsuringDir(path.join(projectRoot, "README.md"), path.join(targetDir, "README.md"));
-  if (fs.existsSync(path.join(projectRoot, "README.zh-CN.md"))) {
-    copyFileEnsuringDir(path.join(projectRoot, "README.zh-CN.md"), path.join(targetDir, "README.zh-CN.md"));
+  if (fs.existsSync(path.join(projectRoot, "README.en.md"))) {
+    copyFileEnsuringDir(path.join(projectRoot, "README.en.md"), path.join(targetDir, "README.en.md"));
   }
   copyFileEnsuringDir(path.join(projectRoot, "LICENSE"), path.join(targetDir, "LICENSE"));
   copyFileEnsuringDir(serverCjs, path.join(targetDir, "dist/server.cjs"));

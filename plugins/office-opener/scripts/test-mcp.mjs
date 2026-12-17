@@ -304,7 +304,7 @@ async function testFreshUserInstallerAndArchives() {
         "bin/start.sh",
         "LICENSE",
         "README.md",
-        "README.zh-CN.md",
+        "README.en.md",
       ]) {
         assert.ok(fs.existsSync(path.join(installedPluginDir, rel)), `Missing installed file: ${rel}`);
       }

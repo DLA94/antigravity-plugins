@@ -94,7 +94,7 @@ cp "${SCRIPT_DIR}/assets/logo.svg" "${TARGET_DIR}/assets/logo.svg"
 cp "${SCRIPT_DIR}/bin/start.sh" "${TARGET_DIR}/bin/start.sh"
 chmod 755 "${TARGET_DIR}/bin/start.sh"
 [[ -f "${SCRIPT_DIR}/README.md" ]] && cp "${SCRIPT_DIR}/README.md" "${TARGET_DIR}/README.md"
-[[ -f "${SCRIPT_DIR}/README.zh-CN.md" ]] && cp "${SCRIPT_DIR}/README.zh-CN.md" "${TARGET_DIR}/README.zh-CN.md"
+[[ -f "${SCRIPT_DIR}/README.en.md" ]] && cp "${SCRIPT_DIR}/README.en.md" "${TARGET_DIR}/README.en.md"
 [[ -f "${SCRIPT_DIR}/LICENSE" ]] && cp "${SCRIPT_DIR}/LICENSE" "${TARGET_DIR}/LICENSE"
 
 # On macOS/Linux GUI apps, PATH may omit /opt/homebrew/bin or nvm.

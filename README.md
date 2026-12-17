@@ -2,149 +2,149 @@
 
 # Antigravity Plugins
 
-**Practical, cross-platform plugins and MCP Apps for Google Antigravity.**
+**面向 Google Antigravity 的高质量原生增强插件与 MCP Apps 合集。**
 
 [![CI](https://github.com/DLA94/antigravity-plugins/actions/workflows/ci.yml/badge.svg)](https://github.com/DLA94/antigravity-plugins/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/DLA94/antigravity-plugins?include_prereleases&label=release&color=blue)](https://github.com/DLA94/antigravity-plugins/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Platforms](https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](#plugin-catalog)
+[![Platforms](https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](#插件目录)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933.svg)](https://nodejs.org/)
 
-English | [简体中文](./README.zh-CN.md)
+简体中文 | [English](./README.en.md)
+
+[插件目录](#-插件目录) • [界面预览](#-界面与架构预览) • [快速开始](#-快速开始) • [仓库结构](#-仓库结构) • [更新日志](./CHANGELOG.md)
 
 </div>
 
 ---
 
-## Overview
+## ✨ 仓库亮点
 
-`antigravity-plugins` is a curated monorepo of self-contained, zero-hassle plugins for **Google Antigravity** built on the **Model Context Protocol (MCP)** and **MCP Apps (SEP-1865)**.
-
-Each plugin under `plugins/` ships with both its **TypeScript source** and **pre-built runtime artifacts** (`dist/`, `plugin.json`, `mcp_config.json`, and cross-platform installers), so users can install directly without running `npm install` or compiling anything locally.
+- **开箱即用**：`plugins/` 下的每个插件均同时包含**完整源码**与**预构建单文件运行产物**（`dist/`、`plugin.json`、`mcp_config.json` 与跨平台安装脚本），克隆或下载 Release 后**无需运行 `npm install`** 即可直接使用。
+- **工程化与安全**：基于 **Model Context Protocol (MCP)** 与 **MCP Apps (SEP-1865)** 构建，配置 GitHub Actions 双平台 CI（Ubuntu + macOS）、打包纯净度审计与 `SHA256SUMS.txt` 校验。
 
 ---
 
-## Plugin Catalog
+## 📦 插件目录
 
-| Plugin | Version | Platforms | Description | Docs & Download |
+| 插件 | 版本 | 支持平台 | 核心能力 | 文档与下载 |
 | :--- | :--- | :--- | :--- | :--- |
-| **[office-opener](./plugins/office-opener)** | `1.0.0` | macOS · Windows · Linux | Click `.doc`/`.docx`, `.pdf`, `.ppt`/`.pptx`, `.xls`/`.xlsx`, and `.wps` links directly inside Antigravity chat to launch **WPS Office**, **Microsoft Office**, or the system default app. | [Docs](./plugins/office-opener/README.md) · [中文文档](./plugins/office-opener/README.zh-CN.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0) |
-| **[usage-monitor](./plugins/usage-monitor)** | `1.0.0` | macOS | Configurable bottom-left floating HUD (model, live session context, separate Gemini/Claude 5h & weekly quotas, edge auto-hide), popup settings panel with shared opacity & width controls, and adjacent `1d/7d/30d` usage dashboard. | [Docs](./plugins/usage-monitor/README.md) · [中文文档](./plugins/usage-monitor/README.zh-CN.md) |
+| **[usage-monitor](./plugins/usage-monitor)** | `1.0.0` | `macOS` | 原生毛玻璃悬浮 HUD：贴靠左侧边栏显示当前模型、实时会话上下文（渐变进度条 + 压缩线）、Gemini/Claude 独立 `5h`/周官方配额、边缘呼出与全联动自动隐藏；支持独立弹出配置面板与右侧 `1d/7d/30d` 统计仪表盘。 | [中文文档](./plugins/usage-monitor/README.md) · [English](./plugins/usage-monitor/README.en.md) |
+| **[office-opener](./plugins/office-opener)** | `1.0.0` | `macOS` · `Windows` · `Linux` | 在 Antigravity 对话中将 `.doc`/`.docx`、`.pdf`、`.ppt`/`.pptx`、`.xls`/`.xlsx`、`.wps` 链接渲染为可点击卡片，一键拉起本机 **WPS Office**、**Microsoft Office** 或系统默认应用打开。 | [中文文档](./plugins/office-opener/README.md) · [English](./plugins/office-opener/README.en.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0) |
 
 ---
 
-## Why `office-opener`?
+## 🖼 界面与架构预览
 
-Antigravity's built-in file preview is designed for source code, plain text, and images. Clicking a local `.docx`, `.pdf`, or `.pptx` `file://` link in chat fails to preview binary Office documents directly.
+### `usage-monitor` 原生悬浮监控与统计仪表盘
+
+<div align="center">
+  <img src="./plugins/usage-monitor/assets/preview-overview.png" alt="Usage Monitor 原生悬浮面板、统计详情仪表盘与配置面板总览" width="920" />
+</div>
+
+### `office-opener` 对话文档桥接原理
 
 ```mermaid
 flowchart LR
-    User["Click Document Link in Chat\n(.docx / .pdf / .pptx / .xlsx)"] --> Card["Inline MCP App Card\n(present_documents)"]
-    Card -->|JSON-RPC tools/call| Server["Local MCP Server\n(office-opener)"]
-    Server -->|"macOS: /usr/bin/open -b\nWindows: spawn(exe) / cmd start\nLinux: wps / libreoffice / xdg-open"| Native["WPS Office / Microsoft Office / System Default"]
+    User["点击对话中的文档链接\n(.docx / .pdf / .pptx / .xlsx / .wps)"] --> Card["对话内嵌 MCP App 卡片\n(present_documents)"]
+    Card -->|JSON-RPC tools/call| Server["本地 MCP Server\n(office-opener)"]
+    Server -->|"macOS: /usr/bin/open -b\nWindows: spawn(exe) / cmd start\nLinux: wps / libreoffice / xdg-open"| Native["WPS Office / Microsoft Office / 系统默认应用"]
 ```
 
 ---
 
-## Quick Start
+## 🚀 快速开始
 
-> **Prerequisite:** [Node.js](https://nodejs.org/) **>= 18** installed on your machine.
+> **前置环境：** 本机需安装 [Node.js](https://nodejs.org/) **>= 18**（`usage-monitor` 需 macOS；`office-opener` 全平台通用）。
 
-### Option 1: Install with Antigravity / AI Agent (Easiest)
+### 方式一：让 Antigravity / AI 助手自动安装（推荐）
 
-Copy and paste the prompt below into **Antigravity** (or any coding agent with terminal access):
+将下方提示词复制发给 **Antigravity**（替换所需插件名 `usage-monitor` 或 `office-opener`）：
 
 ```text
-Please help me install the `office-opener` plugin from https://github.com/DLA94/antigravity-plugins:
-1. Check that Node.js >= 18 is installed.
-2. Download the latest `office-opener-v*.zip` from GitHub Releases (or shallow-clone https://github.com/DLA94/antigravity-plugins.git to a temporary folder).
-3. Run `install.sh` (on macOS/Linux) or `powershell -ExecutionPolicy Bypass -File .\install.ps1` (on Windows) to install it globally, then clean up temporary files.
-4. Verify the plugin files exist under `~/.gemini/config/plugins/office-opener` (or `%USERPROFILE%\.gemini\config\plugins\office-opener`) and report the result.
+请帮我从 https://github.com/DLA94/antigravity-plugins 安装 `usage-monitor`（或 `office-opener`）插件：
+1. 检查本机是否已安装 Node.js >= 18。
+2. 浅克隆 https://github.com/DLA94/antigravity-plugins.git 到临时目录（或下载对应 Release 压缩包）。
+3. 进入对应插件目录执行 `./install.sh`（macOS/Linux）或 `powershell -ExecutionPolicy Bypass -File .\install.ps1`（Windows）完成全局安装，并清理临时目录。
+4. 验证 `~/.gemini/config/plugins/` 下插件文件是否完整并汇报结果。
 ```
 
-### Option 2: Install from GitHub Release
-
-1. Download `office-opener-v1.0.0.zip` (or `.tar.gz`) from [Releases](https://github.com/DLA94/antigravity-plugins/releases).
-2. Extract the archive and run the installer inside the `office-opener` directory:
-
-- **macOS / Linux:**
-  ```bash
-  chmod +x install.sh && ./install.sh
-  ```
-- **Windows (PowerShell):**
-  ```powershell
-  powershell -ExecutionPolicy Bypass -File .\install.ps1
-  ```
-
-### Option 3: Install via Antigravity CLI (`agy`)
+### 方式二：使用安装脚本 / Antigravity CLI
 
 ```bash
-# Clone the repo and install directly from the plugin directory
-git clone https://github.com/DLA94/antigravity-plugins.git
-agy plugin install ./antigravity-plugins/plugins/office-opener
+git clone --depth 1 https://github.com/DLA94/antigravity-plugins.git
+cd antigravity-plugins/plugins/usage-monitor   # 或 plugins/office-opener
+
+# macOS / Linux
+chmod +x install.sh && ./install.sh
+
+# Windows PowerShell（仅 office-opener）
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+
+# 或使用 Antigravity CLI
+agy plugin install .
 ```
 
-### Option 4: Manual Global Copy
+<details>
+<summary><b>方式三：手动复制与团队项目级共享（点击展开）</b></summary>
 
-Copy `plugins/office-opener/` directly into your global Antigravity plugins folder:
+- **手动全局安装**：将 `plugins/<plugin-name>/` 整个目录复制到：
+  - macOS / Linux：`~/.gemini/config/plugins/<plugin-name>/`
+  - Windows：`%USERPROFILE%\.gemini\config\plugins\<plugin-name>\`
+- **团队工作区共享**：将 `plugins/<plugin-name>/` 放入项目仓库的 `.agents/plugins/<plugin-name>/` 目录并提交到 Git，团队成员克隆后即可自动生效。
 
-- **macOS / Linux:** `~/.gemini/config/plugins/office-opener/`
-- **Windows:** `%USERPROFILE%\.gemini\config\plugins\office-opener\`
-
-### Option 5: Team Workspace Sharing
-
-Copy `plugins/office-opener/` into your project's `.agents/plugins/office-opener/` directory and commit it to Git so every teammate gets it automatically.
+</details>
 
 ---
 
-## Repository Structure
+## 📁 仓库结构
 
 ```text
 antigravity-plugins/
-├── .github/workflows/ci.yml        # Automated typecheck, packaging & MCP integration tests (Ubuntu + macOS)
+├── .github/workflows/ci.yml        # GitHub Actions CI（Ubuntu + macOS 自动构建、打包与测试）
 ├── .gitignore
-├── LICENSE                         # MIT License
-├── README.md                       # English documentation
-├── README.zh-CN.md                 # Simplified Chinese documentation
-├── CHANGELOG.md                    # English changelog
-├── CHANGELOG.zh-CN.md              # Simplified Chinese changelog
+├── LICENSE                         # MIT 开源协议
+├── README.md                       # 简体中文主介绍页
+├── README.en.md                    # English documentation
+├── CHANGELOG.md                    # 简体中文主更新日志
+├── CHANGELOG.en.md                 # English changelog
 └── plugins/
-    ├── office-opener/              # Installable plugin root + full source
-    │   ├── plugin.json             # Antigravity plugin manifest
-    │   ├── mcp_config.json         # Cross-platform MCP server entry
-    │   ├── dist/                   # Pre-built server.cjs + self-contained app.html
-    │   ├── rules/AGENTS.md         # Always-on agent rule for Office/PDF links
-    │   ├── assets/logo.svg         # Plugin icon
-    │   ├── bin/start.sh            # macOS/Linux Node path resolver for GUI apps
-    │   ├── install.sh / .ps1       # Cross-platform installers & uninstallers
-    │   ├── scripts/                # Build, package, install, and MCP test scripts
-    │   └── src/                    # TypeScript MCP server & MCP App UI source
-    └── usage-monitor/              # macOS native floating HUD plugin
-        ├── plugin.json             # Antigravity plugin manifest
-        ├── mcp_config.json         # MCP server entry (zero sidebar clutter)
-        ├── dist/                   # Pre-built server.cjs + macOS usage-hud binary
-        ├── assets/logo.svg         # Plugin icon
-        ├── bin/start.sh            # macOS/Linux Node path resolver for GUI apps
-        ├── install.sh / uninstall.sh # Installer & uninstaller
-        ├── scripts/                # Build, package, install, and MCP test scripts
-        └── src/                    # TypeScript data engine + Swift native HUD source
+    ├── usage-monitor/              # macOS 原生悬浮监控插件
+    │   ├── plugin.json             # Antigravity 插件清单
+    │   ├── mcp_config.json         # MCP 服务配置（零右侧栏入口）
+    │   ├── dist/                   # 预构建 server.cjs + macOS usage-hud 二进制
+    │   ├── assets/                 # 图标与 README 预览截图
+    │   ├── bin/start.sh            # macOS/Linux 桌面端 Node 路径自动探测脚本
+    │   ├── install.sh / uninstall.sh
+    │   ├── scripts/                # 构建、打包、安装与 MCP 集成测试脚本
+    │   └── src/                    # TypeScript 数据引擎 + Swift 原生悬浮窗源码
+    └── office-opener/              # 跨平台文档打开器插件
+        ├── plugin.json             # Antigravity 插件清单
+        ├── mcp_config.json         # 跨平台 MCP 服务配置
+        ├── dist/                   # 预构建单文件产物（server.cjs + app.html）
+        ├── rules/AGENTS.md         # 自动激活的文档展示规则
+        ├── assets/logo.svg         # 插件图标
+        ├── bin/start.sh            # macOS/Linux 桌面端 Node 路径自动探测脚本
+        ├── install.sh / .ps1       # 跨平台一键安装与卸载脚本
+        ├── scripts/                # 构建、打包、安装与 MCP 集成测试脚本
+        └── src/                    # TypeScript MCP Server 与 MCP App UI 源码
 ```
 
 ---
 
-## Development & Packaging
+## 🛠 本地开发与打包
 
 ```bash
-cd plugins/office-opener # or plugins/usage-monitor
+cd plugins/usage-monitor   # 或 plugins/office-opener
 npm ci
-npm run typecheck   # Verify TypeScript types
-npm run package     # Rebuild dist/ and generate clean release zip/tar.gz + SHA256SUMS.txt
-npm test            # Run Stdio MCP protocol, hygiene & installer round-trip tests
+npm run typecheck          # TypeScript 类型检查
+npm run package            # 重新构建 dist/ 并生成 release/*.zip, *.tar.gz 与 SHA256SUMS.txt
+npm test                   # 运行 Stdio MCP 协议、打包纯净度与安装卸载闭环测试
 ```
 
 ---
 
-## Changelog & License
+## 📄 更新日志与开源协议
 
-- See [CHANGELOG.md](./CHANGELOG.md) ([更新日志](./CHANGELOG.zh-CN.md)) for full release notes.
-- Licensed under the [MIT License](./LICENSE).
+- 完整版本变更记录见 [CHANGELOG.md](./CHANGELOG.md)（[English](./CHANGELOG.en.md)）。
+- 本项目基于 [MIT License](./LICENSE) 开源。

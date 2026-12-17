@@ -96,7 +96,7 @@ function main() {
   copyFile(path.join(projectRoot, "assets/logo.svg"), path.join(stagedDir, "assets/logo.svg"));
   copyFile(path.join(projectRoot, "rules/AGENTS.md"), path.join(stagedDir, "rules/AGENTS.md"));
   copyFile(path.join(projectRoot, "README.md"), path.join(stagedDir, "README.md"));
-  copyFile(path.join(projectRoot, "README.zh-CN.md"), path.join(stagedDir, "README.zh-CN.md"));
+  copyFile(path.join(projectRoot, "README.en.md"), path.join(stagedDir, "README.en.md"));
   copyFile(path.join(projectRoot, "LICENSE"), path.join(stagedDir, "LICENSE"));
   copyFile(serverCjs, path.join(stagedDir, "dist/server.cjs"));
   copyFile(appHtml, path.join(stagedDir, "dist/app.html"));

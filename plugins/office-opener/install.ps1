@@ -47,8 +47,8 @@ Copy-Item (Join-Path $ScriptDir "assets\logo.svg") (Join-Path $TargetDir "assets
 if (Test-Path (Join-Path $ScriptDir "README.md")) {
   Copy-Item (Join-Path $ScriptDir "README.md") (Join-Path $TargetDir "README.md") -Force
 }
-if (Test-Path (Join-Path $ScriptDir "README.zh-CN.md")) {
-  Copy-Item (Join-Path $ScriptDir "README.zh-CN.md") (Join-Path $TargetDir "README.zh-CN.md") -Force
+if (Test-Path (Join-Path $ScriptDir "README.en.md")) {
+  Copy-Item (Join-Path $ScriptDir "README.en.md") (Join-Path $TargetDir "README.en.md") -Force
 }
 if (Test-Path (Join-Path $ScriptDir "LICENSE")) {
   Copy-Item (Join-Path $ScriptDir "LICENSE") (Join-Path $TargetDir "LICENSE") -Force

@@ -1,53 +1,54 @@
-# Changelog
+# 更新日志 (Changelog)
 
-English | [简体中文](./CHANGELOG.zh-CN.md)
+简体中文 | [English](./CHANGELOG.en.md)
 
-All notable changes to plugins in this repository are documented in this file.
+本文件记录 `antigravity-plugins` 仓库中各插件的所有重要变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本 (Semantic Versioning)](https://semver.org/lang/zh-CN/)。
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and each plugin follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+---
+
+## 📋 版本速览
+
+| 版本标签 | 发布日期 | 插件 | 摘要 |
+| :--- | :--- | :--- | :--- |
+| `[usage-monitor-v1.0.0]` | `2026-12-17` | `usage-monitor` | macOS 原生悬浮 HUD、独立配置弹窗与交互式统计仪表盘首个发行版 |
+| `[office-opener-v1.0.0]` | `2026-12-17` | `office-opener` | 跨平台 Office / PDF 一键直开 MCP App 插件首个发行版 |
 
 ---
 
 ## [Unreleased]
 
-- Placeholder for upcoming Antigravity plugins and improvements.
+- 后续新增 Antigravity 插件与功能迭代预留区。
 
 ---
 
 ## [usage-monitor-v1.0.0] - 2026-12-17
 
-Initial release of **usage-monitor** inside the `DLA94/antigravity-plugins` monorepo.
+**usage-monitor** 在 `DLA94/antigravity-plugins` 仓库中的首个发行版本。
 
-### Added
-- **Configurable Bottom-Left Floating HUD**: Anchored inside Antigravity's left sidebar (`242×258` default, `200–280 px` configurable), showing active model, live session context progress bar (`0%` green → `50%` yellow → `100%` dark red gradient + compaction marker), separate **Gemini** & **Claude** `5h` and `weekly` official quotas via `agy usage --json` (`100%` green → `50%` yellow → `0%` dark red gradient + optional reset countdown), and today's local token usage, call count & cache hit rate.
-- **Edge Reveal & Smart Auto-Hide**: Hovering near the left edge reveals the HUD; leaving all open panels for the configured delay (`3s` default; `3s / 5s / 10s / 30s`) automatically closes the Stats Dashboard, Settings Panel, and floating HUD together.
-- **Adjacent `1d / 7d / 30d` Usage Stats Dashboard**: Pops out directly to the right of the floating HUD with a 2×2 Hero KPI grid, official quota cards, interactive hover-tooltip CoreGraphics stacked trend chart, Top 6 model breakdown bars, and current session context card, without registering any Antigravity sidebar (`aux_pane` / `global`) entrypoints or macOS menu-bar items.
-- **Popup Settings Panel (`⚙`)**: Toggles all 8 HUD display items, auto-hide & delay settings, HUD width slider, shared background opacity (`20%–100%` synchronized identically across HUD and Stats Dashboard), and Reset Defaults with persistence in `state.json`.
-- **Active-Only Session Tracking**: Follows currently running conversations and holds the last tracked session when all conversations are idle.
+### ✨ 新增功能 (Added)
+- **左下角可配置悬浮面板**：固定贴靠 Antigravity 左侧边栏底部（默认 `242×258`，支持 `200–280 px` 宽度调整），实时显示当前模型、会话上下文进度条（`0%` 绿 → `50%` 黄 → `100%` 暗红渐变 + 压缩阈值刻度线）、**Gemini** 与 **Claude** 独立 `5h`/周官方配额（`100%` 绿 → `50%` 黄 → `0%` 暗红渐变 + 可选重置倒计时）以及今日总用量、调用次数与缓存命中率。
+- **边缘呼出与全联动自动隐藏**：鼠标移至屏幕或窗口左侧边缘自动滑出面板；离开所有面板区域超过设定延迟（默认 `3` 秒，可选 `3s / 5s / 10s / 30s`）后自动关闭 Usage 详情页与配置页并收起悬浮面板。
+- **悬浮窗右侧 `1d / 7d / 30d` Usage 统计详情页**：点击悬浮面板在其紧邻右侧弹出原生统计仪表盘，包含 2×2 核心 KPI 卡片、官方配额卡片、支持鼠标悬停胶囊提示的 CoreGraphics 堆叠趋势图、Top 6 模型分布及当前会话上下文卡片，零右侧边栏与系统菜单栏入口。
+- **独立弹出式配置面板（`⚙`）**：支持 8 项悬浮显示内容开关、自动隐藏与延迟配置、面板宽度滑块、**悬浮与详情页统一背景不透明度（`20%–100%`）**调节以及恢复默认（持久化至 `state.json`）。
+- **运行态会话追踪**：严格跟随正在运行的会话，无运行中会话时保持显示上一个。
 
 ---
 
 ## [office-opener-v1.0.0] - 2026-12-17
 
-Initial public release of **office-opener** inside the `DLA94/antigravity-plugins` monorepo.
+**office-opener** 在 `DLA94/antigravity-plugins` 仓库中的首个公开发行版本。
 
-### Added
-- **Inline Clickable Document Card (`present_documents`)**: Renders an interactive MCP App (`ui://office-opener/viewer.html`) directly inside Antigravity chat with format badges (`DOCX`, `PDF`, `PPTX`, `XLSX`, `WPS`), file sizes, paths, and one-click launch.
-- **Side Pane Launcher (`open_document_launcher`)**: Persistent auxiliary pane tool allowing users to paste local paths or `file://` URIs, browse recently opened/presented documents, and scan local folders.
-- **Direct Launch & File Manager Reveal (`open_document`, `reveal_in_finder`)**: Model- and UI-callable tools to launch specific documents or reveal them in macOS Finder, Windows Explorer, or Linux file managers.
-- **Cross-Platform App Detection & Launching**:
-  - **macOS (`darwin`)**: Detects WPS Office (`com.kingsoft.wpsoffice.mac`), Microsoft Word/PowerPoint/Excel, Apple Preview, Pages, Keynote, and Numbers via `/usr/bin/open`.
-  - **Windows (`win32`)**: Detects WPS Office (`ksolaunch.exe` / `office6\wps.exe`), Microsoft Office (`WINWORD.EXE` / `POWERPNT.EXE` / `EXCEL.EXE`), and system default (`cmd.exe /c start ""`) using detached spawning.
-  - **Linux (`linux`)**: Detects WPS (`wps` / `wpp` / `et` / `wpspdf`), LibreOffice, and `xdg-open`.
-- **Persistent Default Opener Preference (`set_default_app`)**: Saves user preference (`auto`, `wps`, `office`, `system`) in `${PLUGIN_DATA}/preferences.json`.
-- **Always-On Plugin Rule (`rules/AGENTS.md`)**: Guides Antigravity to present clickable opener cards whenever Office/PDF files are generated or referenced.
-- **Self-Contained Distribution & Installers**: Pre-bundled single-file `dist/server.cjs` and `dist/app.html` (no `node_modules` required at runtime), plus `install.sh` / `uninstall.sh` (macOS/Linux) and `install.ps1` / `uninstall.ps1` (Windows).
-- **CI & Packaging**: GitHub Actions workflow across `ubuntu-latest` and `macos-latest`, automated hygiene checks, clean `.zip` / `.tar.gz` archives, and `SHA256SUMS.txt`.
+### ✨ 新增功能 (Added)
+- **对话内嵌可点击文档卡片（`present_documents`）**：基于 MCP App（`ui://office-opener/viewer.html`）在对话内直接渲染带格式徽标（`DOCX`、`PDF`、`PPTX`、`XLSX`、`WPS`）、文件大小与路径的交互卡片，点击即可打开本地文档。
+- **侧边栏文档打开器（`open_document_launcher`）**：支持在侧边栏 `+` 菜单常驻打开，可粘贴本地路径或 `file://` 链接快速打开、查看最近文档并扫描指定目录。
+- **直开与文件管理器定位（`open_document`、`reveal_in_finder`）**：支持模型或界面直接调用指定应用打开文档，或在 macOS 访达、Windows 资源管理器、Linux 文件管理器中定位。
+- **跨平台应用探测与拉起**：覆盖 macOS（WPS / Microsoft Office / Preview / iWork）、Windows（WPS / Microsoft Office / `cmd start`）与 Linux（WPS / LibreOffice / `xdg-open`）。
+- **全局默认偏好持久化（`set_default_app`）** 与 **内置激活规则（`rules/AGENTS.md`）**。
 
-### Security
-- Enforces a strict document extension allowlist (rejects executables and scripts such as `.sh`).
-- Invokes OS launchers strictly via `execFile` / `spawn` argument arrays (zero shell string interpolation).
-- Bundles the MCP App UI into a single self-contained HTML file with zero external network scripts or stylesheets, compliant with `default-src 'none'` CSP.
+### 🔒 安全性与工程化 (Security & Packaging)
+- 强制文档扩展名白名单校验，拦截可执行脚本；全程使用 `execFile` / `spawn` 参数数组调用系统命令，杜绝命令注入。
+- 前端 MCP App HTML 完全自包含，严格满足 `default-src 'none'` CSP 规范。
+- 预构建单文件 `dist/server.cjs` 与 `dist/app.html`，提供全平台一键安装/卸载脚本与 GitHub Actions 双平台 CI 校验。
 
 [Unreleased]: https://github.com/DLA94/antigravity-plugins/compare/usage-monitor-v1.0.0...HEAD
 [usage-monitor-v1.0.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.0.0

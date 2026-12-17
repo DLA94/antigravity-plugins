@@ -214,6 +214,8 @@ final class HudSettingsPanel: NSPanel {
         container.addSubview(mainStack)
 
         NSLayoutConstraint.activate([
+            closeBtn.widthAnchor.constraint(equalToConstant: 24),
+            closeBtn.heightAnchor.constraint(equalToConstant: 24),
             mainStack.topAnchor.constraint(equalTo: container.topAnchor, constant: 12),
             mainStack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12),
             mainStack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 12),
