@@ -11,9 +11,9 @@
 [![Permissions](https://img.shields.io/badge/Permissions-Zero%20Accessibility%20%7C%20Zero%20Screen%20Recording-blue.svg)](#architecture)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-[简体中文](./README.md) | English | [← Back to Antigravity Plugins](../../README.md)
+[简体中文](./README.md) | English | [← Back to Antigravity Plugins](../../README.en.md)
 
-[Screenshots](#-screenshots) • [Features](#-features) • [Configuration](#-configuration-reference) • [Installation](#-installation) • [FAQ](#-faq)
+[Screenshots](#-screenshots) • [Highlights](#-highlights) • [Configuration](#-configuration-reference) • [Installation](#-installation) • [FAQ](#-faq)
 
 </div>
 
@@ -43,17 +43,13 @@
 
 ---
 
-## ✨ Features
+## ✨ Highlights
 
-- **Zero UI Clutter**: Registers zero Antigravity right-sidebar (`aux_pane` / `global`) entrypoints and creates zero macOS menu-bar items.
-- **Configurable Bottom-Left Floating HUD**: Anchored inside Antigravity's left sidebar (`242×258` default, `200–280 px` resizable):
-  - **Active Model & Run State**: Automatically follows currently running conversations and holds the last active session when idle.
-  - **Session Context Bar**: Displays used context vs. model limit with a compaction threshold marker.
-  - **Separate Official Quotas**: Displays **Gemini** and **Claude** `5h` & `weekly` quotas via `agy usage --json` with optional reset countdowns.
-  - **Today's Summary**: Total tokens, model calls, and cache hit rate.
-- **Edge Reveal & Synchronized Auto-Hide**: Hover near the screen or window left edge to reveal; when the mouse leaves all open panels for the configured delay (`3s` default), the Stats Dashboard, Settings Panel, and floating HUD close/hide together.
-- **Dedicated Popup Settings Panel (`⚙`)**: Click `⚙` on either the HUD or Stats Dashboard to customize every display item, auto-hide behavior, width, and shared background opacity (`20%–100%`) with instant live preview.
-- **Adjacent `1d / 7d / 30d` Stats Dashboard**: Click the HUD to pop out a native dashboard right beside it featuring a 2×2 Hero KPI grid, official quota cards, hover-tooltip CoreGraphics stacked trend chart, Top 6 model breakdown bars, and current session context card.
+- **Zero UI Clutter**: Registers zero right-sidebar (`aux_pane` / `global`) entrypoints and adds zero macOS menu-bar icons—automatically appearing and hiding with Antigravity.
+- **Context & Dual-Model Quotas at a Glance**: Anchored inside the left sidebar bottom (`242×258` default), displaying active model, live session context bar with compaction marker, separate **Gemini / Claude** `5h` & `weekly` quotas, and today's tokens & cache hit rate.
+- **Edge Reveal & Synchronized Auto-Hide**: Hover near the screen or window left edge to reveal; leaving all open panels for the configured delay (`3s` default) automatically closes the Stats Dashboard, Settings Panel, and floating HUD together.
+- **Dedicated Popup Settings & Unified Visuals**: Click `⚙` to toggle all 8 HUD display items, adjust hide delay (`3s/5s/10s/30s`), resize width (`200–280 px`), and tune shared background opacity (`20%–100%`) across both panels simultaneously.
+- **Native Performance & Zero Permissions**: Built with Swift + AppKit and `CGWindowListCopyWindowInfo`, requiring **no Accessibility or Screen Recording permissions**.
 
 ---
 
@@ -106,19 +102,27 @@ flowchart LR
 
 > **Prerequisites:** macOS (Apple Silicon or Intel) + [Node.js](https://nodejs.org/) **>= 18**. Run `agy` once in Terminal to sign in for official quotas.
 
-### Global Install (Recommended)
+### Method 1: Ask Antigravity / AI Agent to Install (Recommended)
+
+Paste the prompt below into **Antigravity** (or any AI coding assistant with terminal access):
+
+```text
+Please install the `usage-monitor` plugin from https://github.com/DLA94/antigravity-plugins:
+1. Verify this machine is running macOS with Node.js >= 18.
+2. Shallow-clone https://github.com/DLA94/antigravity-plugins.git to a temp directory and enter `plugins/usage-monitor`.
+3. Run `chmod +x install.sh && ./install.sh`, then clean up temporary files.
+4. Verify `~/.gemini/config/plugins/usage-monitor` (including `dist/usage-hud`), check `agy` CLI login status, and report the result.
+```
+
+### Method 2: One-Click Installer Script
 
 ```bash
 chmod +x install.sh && ./install.sh
-```
-
-### Workspace Install
-
-```bash
+# Or install only for a specific project workspace:
 ./install.sh --workspace /path/to/your/project
 ```
 
-### Antigravity CLI (`agy`)
+### Method 3: Antigravity CLI (`agy`)
 
 ```bash
 agy plugin install .
@@ -134,30 +138,22 @@ chmod +x uninstall.sh && ./uninstall.sh
 
 ## ❓ FAQ
 
-<details>
-<summary><b>1. Official quota shows "Not connected" or "Not logged in"</b></summary>
+> [!TIP]
+> Common questions and quick troubleshooting steps:
 
+**1. Official quota shows "Not connected" or "Not logged in"**  
 Run `agy` once in Terminal to complete Google sign-in. Local session context and daily token usage still work offline and update live.
 
-</details>
+**2. How do I reveal the HUD after it auto-hides?**  
+Move your cursor to the **left edge of the screen** or **left edge of the Antigravity window** to slide it back out. You can also disable auto-hide inside the `⚙` Settings Panel.
 
-<details>
-<summary><b>2. How do I reveal the HUD after it auto-hides?</b></summary>
+**3. Why doesn't the context bar change immediately when switching to an idle chat?**  
+The HUD tracks **actively running** conversations and holds the last active session when all conversations are idle to prevent flickering or resetting to empty.
 
-Move your cursor to the left edge of the screen or Antigravity window. You can also disable auto-hide inside the `⚙` Settings Panel.
-
-</details>
+**4. Does this require macOS Accessibility or Screen Recording permissions?**  
+**No.** It only uses `CGWindowListCopyWindowInfo` to read window bounds—no screen pixels or input events are captured.
 
 ---
-
-## 🛠 Development
-
-```bash
-npm ci
-npm run typecheck
-npm run package
-npm test
-```
 
 ## 📄 License
 

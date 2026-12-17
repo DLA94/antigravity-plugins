@@ -13,7 +13,7 @@
 
 简体中文 | [English](./README.en.md) | [← 返回仓库首页](../../README.md)
 
-[核心功能](#-核心功能) • [支持平台](#-支持平台与办公软件) • [安装方式](#-安装方式) • [MCP 工具](#-mcp-工具一览) • [开发与测试](#-本地开发与测试)
+[核心功能](#-核心功能) • [支持平台](#-支持平台与办公软件) • [安装方式](#-安装方式) • [MCP 工具](#-mcp-工具一览) • [常见问题](#-常见问题)
 
 </div>
 
@@ -21,11 +21,11 @@
 
 ## ✨ 核心功能
 
-- **对话内嵌可点击文档卡片（`present_documents`）**：在回复中渲染自适应明暗主题的交互式 MCP App 卡片，带格式徽标、文件体积与路径，点击即可直接拉起本地办公软件，告别无法预览二进制文档的 `file://` 页面。
-- **侧边栏文档打开器（`open_document_launcher`）**：可在侧边栏 `+` 菜单常驻打开「WPS / Office 文档打开器」，支持粘贴本地路径或 `file://` 链接直开、查看最近文档以及扫描本地目录。
-- **直开与文件管理器定位（`open_document`、`reveal_in_finder`）**：支持模型或用户直接调用 WPS / Office 打开指定文档，或在访达 / 资源管理器 / 文件管理器中选中定位。
-- **默认打开方式记忆**：支持在卡片顶部切换 `智能推荐`、`WPS Office`、`Microsoft Office`、`系统默认`，偏好跨会话持久化保存。
-- **零运行时外部依赖**：服务端与前端已预打包为单文件 `dist/server.cjs` 与 `dist/app.html`，本机仅需 **Node.js >= 18**。
+- **对话内一键直开，告别预览报错**：自动将对话中的本地文档渲染为自适应明暗主题的交互式卡片（`present_documents`），附带格式徽标、文件大小与路径，点击即可拉起本机办公软件。
+- **全平台主流办公套件覆盖**：原生探测并支持 **macOS / Windows / Linux** 下的 **WPS Office**、**Microsoft Office**、Apple Preview/iWork 与 LibreOffice，未匹配时平滑回退系统默认应用。
+- **智能记忆默认打开偏好**：支持在卡片顶部一键切换 `智能推荐`、`WPS Office`、`Microsoft Office` 或 `系统默认`，偏好跨会话持久化保存。
+- **侧边栏高效管理文档**：通过侧边栏 `+` 菜单打开「WPS / Office 文档打开器」，支持粘贴路径/`file://` 链接直开、查看最近记录与扫描本地目录。
+- **安全沙箱与零运行依赖**：内置文档扩展名白名单与零 Shell 注入参数调用；服务端与前端已预打包为单文件，本机只需 **Node.js >= 18**。
 
 ---
 
@@ -45,7 +45,9 @@
 
 > **前置条件：** 本机已安装 [Node.js](https://nodejs.org/) **>= 18**。
 
-### 方式一：让 Antigravity / AI 助手自动安装（推荐）
+### 方式一：让 Antigravity / 大模型自动安装（推荐）
+
+直接复制下方提示词发给 **Antigravity**（或任意具备终端执行能力的 AI 助手）：
 
 ```text
 请帮我从 https://github.com/DLA94/antigravity-plugins 安装 `office-opener` 插件：
@@ -100,21 +102,26 @@ agy plugin install .
 
 ---
 
-## 🧹 卸载与开发
+## ❓ 常见问题
 
-### 卸载
+> [!TIP]
+> 以下为高频使用问题解答，直接对照排查即可。
+
+**1. 如何固定使用 WPS Office 或 Microsoft Office 打开文档？**  
+在对话内渲染的文档卡片顶部或侧边栏打开器顶部，直接切换下拉选项（`智能推荐` / `WPS Office` / `Microsoft Office` / `系统默认`），选择会自动保存并跨会话生效。
+
+**2. 如果本机没有安装 WPS 或 Microsoft Office 会怎样？**  
+插件会自动回退到系统默认关联程序（如 macOS 的「预览」或各系统默认打开方式），不会报错卡死。
+
+**3. 为什么 `.sh`、`.exe` 等可执行文件无法通过卡片打开？**  
+出于安全考虑，插件内置了严格的文档扩展名白名单，主动拦截可执行程序与脚本文件，确保不会误触发本地命令执行。
+
+---
+
+## 🧹 卸载方式
 
 - **macOS / Linux：** 执行 `./uninstall.sh`（或删除 `~/.gemini/config/plugins/office-opener`）
 - **Windows：** 执行 `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`（或删除 `%USERPROFILE%\.gemini\config\plugins\office-opener`）
-
-### 本地开发与测试
-
-```bash
-npm ci
-npm run typecheck
-npm run package
-npm test
-```
 
 ## 📄 开源协议
 
