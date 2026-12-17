@@ -29,6 +29,7 @@
 | 插件名称 | 版本 | 支持平台 | 功能说明 | 文档与下载 |
 | :--- | :--- | :--- | :--- | :--- |
 | **[office-opener](./plugins/office-opener)** | `1.0.0` | macOS · Windows · Linux | 在 Antigravity 对话中直接点击 `.doc`/`.docx`、`.pdf`、`.ppt`/`.pptx`、`.xls`/`.xlsx`、`.wps` 文档链接，一键拉起本机 **WPS Office**、**Microsoft Office** 或系统默认应用打开。 | [中文文档](./plugins/office-opener/README.zh-CN.md) · [English](./plugins/office-opener/README.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0) |
+| **[usage-monitor](./plugins/usage-monitor)** | `1.0.0` | macOS | 可配置左下角悬浮 HUD（当前模型、实时会话上下文、Gemini/Claude 独立 5h/周配额、边缘自动隐藏）、独立弹出配置面板（显示项/宽度/统一透明度）及悬浮窗右侧 `1d/7d/30d` 统计详情仪表盘。 | [中文文档](./plugins/usage-monitor/README.zh-CN.md) · [English](./plugins/usage-monitor/README.md) |
 
 ---
 
@@ -107,16 +108,25 @@ antigravity-plugins/
 ├── CHANGELOG.md                    # 英文更新日志
 ├── CHANGELOG.zh-CN.md              # 简体中文更新日志
 └── plugins/
-    └── office-opener/              # 可直装插件目录 + 完整源码
+    ├── office-opener/              # 可直装插件目录 + 完整源码
+    │   ├── plugin.json             # Antigravity 插件清单
+    │   ├── mcp_config.json         # 跨平台 MCP 服务配置
+    │   ├── dist/                   # 预构建单文件产物（server.cjs + 自包含 app.html）
+    │   ├── rules/AGENTS.md         # 自动激活的文档展示规则
+    │   ├── assets/logo.svg         # 插件图标
+    │   ├── bin/start.sh            # macOS/Linux 桌面端 Node 路径自动探测脚本
+    │   ├── install.sh / .ps1       # 跨平台一键安装与卸载脚本
+    │   ├── scripts/                # 构建、打包、安装与 MCP 集成测试脚本
+    │   └── src/                    # TypeScript MCP Server 与 MCP App UI 源码
+    └── usage-monitor/              # macOS 原生悬浮监控插件
         ├── plugin.json             # Antigravity 插件清单
-        ├── mcp_config.json         # 跨平台 MCP 服务配置
-        ├── dist/                   # 预构建单文件产物（server.cjs + 自包含 app.html）
-        ├── rules/AGENTS.md         # 自动激活的文档展示规则
+        ├── mcp_config.json         # MCP 服务配置（零右侧栏入口）
+        ├── dist/                   # 预构建 server.cjs + macOS usage-hud 二进制
         ├── assets/logo.svg         # 插件图标
         ├── bin/start.sh            # macOS/Linux 桌面端 Node 路径自动探测脚本
-        ├── install.sh / .ps1       # 跨平台一键安装与卸载脚本
+        ├── install.sh / uninstall.sh # 一键安装与卸载脚本
         ├── scripts/                # 构建、打包、安装与 MCP 集成测试脚本
-        └── src/                    # TypeScript MCP Server 与 MCP App UI 源码
+        └── src/                    # TypeScript 数据引擎 + Swift 原生悬浮窗源码
 ```
 
 ---
@@ -124,7 +134,7 @@ antigravity-plugins/
 ## 本地开发与打包
 
 ```bash
-cd plugins/office-opener
+cd plugins/office-opener # 或 plugins/usage-monitor
 npm ci
 npm run typecheck   # TypeScript 类型检查
 npm run package     # 重新构建 dist/ 并生成纯净的 release zip/tar.gz 与 SHA256SUMS.txt

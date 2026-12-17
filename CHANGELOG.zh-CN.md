@@ -14,6 +14,19 @@
 
 ---
 
+## [usage-monitor-v1.0.0] - 2026-12-17
+
+**usage-monitor** 在 `DLA94/antigravity-plugins` 仓库中的首个发行版本。
+
+### 新增 (Added)
+- **左下角可配置悬浮面板**：贴靠 Antigravity 左侧边栏底部（默认 `242×258`，支持 `200–280 px` 宽度调整），实时显示当前模型名、会话上下文进度条（`0%` 绿 → `50%` 黄 → `100%` 暗红渐变 + 压缩阈值刻度线）、**Gemini** 与 **Claude** 独立 `5h`/周官方配额（`100%` 绿 → `50%` 黄 → `0%` 暗红渐变 + 可选重置倒计时）以及今日总用量、调用次数与缓存命中率。
+- **边缘呼出与全联动自动隐藏**：鼠标移至屏幕或窗口左侧边缘呼出面板；离开所有面板区域超过设定延迟（默认 `3` 秒，可选 `3s / 5s / 10s / 30s`）后自动关闭 Usage 详情页与配置页并收起悬浮面板。
+- **悬浮窗右侧 `1d / 7d / 30d` Usage 统计详情页**：点击悬浮面板在其紧邻右侧弹出原生统计仪表盘，包含 2×2 核心 KPI 卡片、官方配额卡片、支持悬停提示的 CoreGraphics 堆叠趋势图、Top 6 模型分布及当前会话上下文详情，零右侧边栏与系统菜单栏入口。
+- **独立弹出配置面板（`⚙`）**：支持 8 项悬浮显示内容开关、自动隐藏与延迟配置、面板宽度滑块、**悬浮与详情页统一背景不透明度（`20%–100%`）**调节以及恢复默认（持久化至 `state.json`）。
+- **运行态会话追踪**：严格跟随正在运行的会话，无运行中会话时保持显示上一个。
+
+---
+
 ## [office-opener-v1.0.0] - 2026-12-17
 
 **office-opener** 在 `DLA94/antigravity-plugins` 仓库中的首个公开发行版本。
@@ -36,5 +49,6 @@
 - 全程使用 `execFile` / `spawn` 参数数组调用系统命令，杜绝 Shell 字符串拼接注入风险。
 - 前端 MCP App HTML 完全自包含，无任何外部网络脚本或样式依赖，严格满足 `default-src 'none'` CSP 规范。
 
-[Unreleased]: https://github.com/DLA94/antigravity-plugins/compare/office-opener-v1.0.0...HEAD
+[Unreleased]: https://github.com/DLA94/antigravity-plugins/compare/usage-monitor-v1.0.0...HEAD
+[usage-monitor-v1.0.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.0.0
 [office-opener-v1.0.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0

@@ -14,6 +14,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [usage-monitor-v1.0.0] - 2026-12-17
+
+Initial release of **usage-monitor** inside the `DLA94/antigravity-plugins` monorepo.
+
+### Added
+- **Configurable Bottom-Left Floating HUD**: Anchored inside Antigravity's left sidebar (`242×258` default, `200–280 px` configurable), showing active model, live session context progress bar (`0%` green → `50%` yellow → `100%` dark red gradient + compaction marker), separate **Gemini** & **Claude** `5h` and `weekly` official quotas via `agy usage --json` (`100%` green → `50%` yellow → `0%` dark red gradient + optional reset countdown), and today's local token usage, call count & cache hit rate.
+- **Edge Reveal & Smart Auto-Hide**: Hovering near the left edge reveals the HUD; leaving all open panels for the configured delay (`3s` default; `3s / 5s / 10s / 30s`) automatically closes the Stats Dashboard, Settings Panel, and floating HUD together.
+- **Adjacent `1d / 7d / 30d` Usage Stats Dashboard**: Pops out directly to the right of the floating HUD with a 2×2 Hero KPI grid, official quota cards, interactive hover-tooltip CoreGraphics stacked trend chart, Top 6 model breakdown bars, and current session context card, without registering any Antigravity sidebar (`aux_pane` / `global`) entrypoints or macOS menu-bar items.
+- **Popup Settings Panel (`⚙`)**: Toggles all 8 HUD display items, auto-hide & delay settings, HUD width slider, shared background opacity (`20%–100%` synchronized identically across HUD and Stats Dashboard), and Reset Defaults with persistence in `state.json`.
+- **Active-Only Session Tracking**: Follows currently running conversations and holds the last tracked session when all conversations are idle.
+
+---
+
 ## [office-opener-v1.0.0] - 2026-12-17
 
 Initial public release of **office-opener** inside the `DLA94/antigravity-plugins` monorepo.
@@ -36,5 +49,6 @@ Initial public release of **office-opener** inside the `DLA94/antigravity-plugin
 - Invokes OS launchers strictly via `execFile` / `spawn` argument arrays (zero shell string interpolation).
 - Bundles the MCP App UI into a single self-contained HTML file with zero external network scripts or stylesheets, compliant with `default-src 'none'` CSP.
 
-[Unreleased]: https://github.com/DLA94/antigravity-plugins/compare/office-opener-v1.0.0...HEAD
+[Unreleased]: https://github.com/DLA94/antigravity-plugins/compare/usage-monitor-v1.0.0...HEAD
+[usage-monitor-v1.0.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.0.0
 [office-opener-v1.0.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0

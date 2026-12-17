@@ -1,0 +1,23 @@
+{
+  "name": "usage-monitor",
+  "version": "1.0.0",
+  "description": "macOS native floating HUD for Antigravity: configurable bottom-left model, context & Gemini/Claude 5h/weekly quota HUD, edge auto-hide, popup settings panel, and adjacent 1d/7d/30d usage dashboard.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "install-plugin": "node scripts/install-plugin.mjs",
+    "test": "node scripts/test-mcp.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

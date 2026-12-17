@@ -1,0 +1,21 @@
+{
+  "name": "usage-monitor",
+  "displayName": "Usage Monitor",
+  "version": "1.0.0",
+  "description": "macOS native floating HUD for Antigravity: configurable bottom-left model, context & Gemini/Claude 5h/weekly quota HUD, edge auto-hide, popup settings panel, and adjacent 1d/7d/30d usage dashboard.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "DLA94",
+    "url": "https://github.com/DLA94"
+  },
+  "homepage": "https://github.com/DLA94/antigravity-plugins/tree/main/plugins/usage-monitor",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DLA94/antigravity-plugins"
+  },
+  "suggestedPrompts": [
+    "显示或隐藏 Usage Monitor 悬浮面板",
+    "打开或关闭 Usage Monitor 统计详情页",
+    "立即刷新 Usage Monitor 官方配额与本地用量"
+  ]
+}

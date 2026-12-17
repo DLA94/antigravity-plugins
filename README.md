@@ -29,6 +29,7 @@ Each plugin under `plugins/` ships with both its **TypeScript source** and **pre
 | Plugin | Version | Platforms | Description | Docs & Download |
 | :--- | :--- | :--- | :--- | :--- |
 | **[office-opener](./plugins/office-opener)** | `1.0.0` | macOS · Windows · Linux | Click `.doc`/`.docx`, `.pdf`, `.ppt`/`.pptx`, `.xls`/`.xlsx`, and `.wps` links directly inside Antigravity chat to launch **WPS Office**, **Microsoft Office**, or the system default app. | [Docs](./plugins/office-opener/README.md) · [中文文档](./plugins/office-opener/README.zh-CN.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0) |
+| **[usage-monitor](./plugins/usage-monitor)** | `1.0.0` | macOS | Configurable bottom-left floating HUD (model, live session context, separate Gemini/Claude 5h & weekly quotas, edge auto-hide), popup settings panel with shared opacity & width controls, and adjacent `1d/7d/30d` usage dashboard. | [Docs](./plugins/usage-monitor/README.md) · [中文文档](./plugins/usage-monitor/README.zh-CN.md) |
 
 ---
 
@@ -108,16 +109,25 @@ antigravity-plugins/
 ├── CHANGELOG.md                    # English changelog
 ├── CHANGELOG.zh-CN.md              # Simplified Chinese changelog
 └── plugins/
-    └── office-opener/              # Installable plugin root + full source
+    ├── office-opener/              # Installable plugin root + full source
+    │   ├── plugin.json             # Antigravity plugin manifest
+    │   ├── mcp_config.json         # Cross-platform MCP server entry
+    │   ├── dist/                   # Pre-built server.cjs + self-contained app.html
+    │   ├── rules/AGENTS.md         # Always-on agent rule for Office/PDF links
+    │   ├── assets/logo.svg         # Plugin icon
+    │   ├── bin/start.sh            # macOS/Linux Node path resolver for GUI apps
+    │   ├── install.sh / .ps1       # Cross-platform installers & uninstallers
+    │   ├── scripts/                # Build, package, install, and MCP test scripts
+    │   └── src/                    # TypeScript MCP server & MCP App UI source
+    └── usage-monitor/              # macOS native floating HUD plugin
         ├── plugin.json             # Antigravity plugin manifest
-        ├── mcp_config.json         # Cross-platform MCP server entry
-        ├── dist/                   # Pre-built server.cjs + self-contained app.html
-        ├── rules/AGENTS.md         # Always-on agent rule for Office/PDF links
+        ├── mcp_config.json         # MCP server entry (zero sidebar clutter)
+        ├── dist/                   # Pre-built server.cjs + macOS usage-hud binary
         ├── assets/logo.svg         # Plugin icon
         ├── bin/start.sh            # macOS/Linux Node path resolver for GUI apps
-        ├── install.sh / .ps1       # Cross-platform installers & uninstallers
+        ├── install.sh / uninstall.sh # Installer & uninstaller
         ├── scripts/                # Build, package, install, and MCP test scripts
-        └── src/                    # TypeScript MCP server & MCP App UI source
+        └── src/                    # TypeScript data engine + Swift native HUD source
 ```
 
 ---
@@ -125,7 +135,7 @@ antigravity-plugins/
 ## Development & Packaging
 
 ```bash
-cd plugins/office-opener
+cd plugins/office-opener # or plugins/usage-monitor
 npm ci
 npm run typecheck   # Verify TypeScript types
 npm run package     # Rebuild dist/ and generate clean release zip/tar.gz + SHA256SUMS.txt
