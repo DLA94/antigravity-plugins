@@ -1,0 +1,9 @@
+node_modules/
+plugins/*/release/
+.DS_Store
+*.log
+.env
+.env.*
+.data/
+tmp/
+*.tmp

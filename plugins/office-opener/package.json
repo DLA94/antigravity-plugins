@@ -1,0 +1,24 @@
+{
+  "name": "office-opener",
+  "version": "1.0.0",
+  "description": "Antigravity MCP App plugin to open local Office and PDF documents directly in WPS Office or Microsoft Office",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "install-plugin": "node scripts/install-plugin.mjs",
+    "test": "node scripts/test-mcp.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.1",
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

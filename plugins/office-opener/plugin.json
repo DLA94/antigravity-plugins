@@ -1,0 +1,21 @@
+{
+  "name": "office-opener",
+  "displayName": "WPS / Office 文档打开器",
+  "version": "1.0.0",
+  "description": "Click doc, docx, pdf, ppt, pptx, xls, or xlsx links directly in Antigravity chat to open them in WPS Office or Microsoft Office.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "DLA94",
+    "url": "https://github.com/DLA94"
+  },
+  "homepage": "https://github.com/DLA94/antigravity-plugins/tree/main/plugins/office-opener",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DLA94/antigravity-plugins"
+  },
+  "suggestedPrompts": [
+    "列出当前工作区的 Word / PDF / PPT 文档，让我点击用 WPS 打开",
+    "用 WPS Office 打开我指定的本地文档",
+    "打开侧边栏的 WPS / Office 文档打开器"
+  ]
+}
