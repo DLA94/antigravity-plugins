@@ -17,15 +17,33 @@ final class HudController: NSObject {
     private var currentDisplay: HudDisplayConfig = .defaults
     private var currentHudWidth: Int = 242
     private var currentBgOpacity: Int = 85
+    private var currentTheme: String = "antigravity"
     private var lastInteractionAt = Date()
     private var hasShownInitially = false
     private var hoverTimer: Timer?
+    private var themePollTick = 0
 
     func start() {
+        applyCurrentTheme()
         wireCallbacks()
         tracker.start()
         startHoverTimer()
         startStdinReader()
+
+        DistributedNotificationCenter.default().addObserver(
+            forName: NSNotification.Name("AppleInterfaceThemeChangedNotification"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.applyCurrentTheme()
+        }
+    }
+
+    private func applyCurrentTheme() {
+        let appearance = ThemeResolver.resolveAppearance(mode: currentTheme)
+        hudPanel.applyAppearance(appearance)
+        drawerPanel.applyAppearance(appearance)
+        settingsPanel.applyAppearance(appearance)
     }
 
     private func openOrToggleSettings() {
@@ -43,7 +61,8 @@ final class HudController: NSObject {
             autoHideEnabled: autoHideEnabled,
             delaySec: Int(round(autoHideDelay)),
             hudWidth: currentHudWidth,
-            bgOpacity: currentBgOpacity
+            bgOpacity: currentBgOpacity,
+            panelTheme: currentTheme
         )
         settingsPanel.show(
             anchorHudFrame: drawerPanel.isDrawerOpen ? drawerPanel.frame : hudPanel.frame,
@@ -90,17 +109,20 @@ final class HudController: NSObject {
             self?.settingsPanel.hideSettings()
         }
 
-        settingsPanel.onConfigChange = { [weak self] display, autoHide, delaySec, hudWidth, bgOpacity, persist in
+        settingsPanel.onConfigChange = { [weak self] display, autoHide, delaySec, hudWidth, bgOpacity, panelTheme, persist in
             guard let self = self else { return }
             self.currentDisplay = display
             self.autoHideEnabled = autoHide
             self.autoHideDelay = TimeInterval(max(1, min(60, delaySec)))
             self.currentHudWidth = max(196, min(280, hudWidth))
-            self.currentBgOpacity = max(20, min(100, bgOpacity))
+            self.currentBgOpacity = max(50, min(100, bgOpacity))
+            self.currentTheme = panelTheme
             self.lastInteractionAt = Date()
 
+            self.applyCurrentTheme()
             self.hudPanel.applyBackgroundOpacity(self.currentBgOpacity)
             self.drawerPanel.applyBackgroundOpacity(self.currentBgOpacity)
+            self.settingsPanel.applyBackgroundOpacity(self.currentBgOpacity)
             self.hudPanel.applyConfig(display: display, width: self.currentHudWidth, agyFrame: self.currentAgyFrame)
             self.syncVisibilityAndFrames()
 
@@ -111,6 +133,7 @@ final class HudController: NSObject {
                     "autoHideDelaySec": Int(round(self.autoHideDelay)),
                     "hudWidth": self.currentHudWidth,
                     "panelBgOpacity": self.currentBgOpacity,
+                    "panelTheme": self.currentTheme,
                     "hudDisplay": display.toDictionary(),
                 ])
             }
@@ -123,11 +146,14 @@ final class HudController: NSObject {
             self.autoHideDelay = 3.0
             self.currentHudWidth = 242
             self.currentBgOpacity = 85
+            self.currentTheme = "antigravity"
             self.lastInteractionAt = Date()
+            self.applyCurrentTheme()
             self.hudPanel.applyBackgroundOpacity(85)
             self.drawerPanel.applyBackgroundOpacity(85)
+            self.settingsPanel.applyBackgroundOpacity(85)
             self.hudPanel.applyConfig(display: .defaults, width: 242, agyFrame: self.currentAgyFrame)
-            self.settingsPanel.update(display: .defaults, autoHideEnabled: true, delaySec: 3, hudWidth: 242, bgOpacity: 85)
+            self.settingsPanel.update(display: .defaults, autoHideEnabled: true, delaySec: 3, hudWidth: 242, bgOpacity: 85, panelTheme: "antigravity")
             self.syncVisibilityAndFrames()
             OutboundBridge.send(["type": "reset_layout"])
         }
@@ -149,6 +175,11 @@ final class HudController: NSObject {
     }
 
     private func evaluateAutoHide() {
+        themePollTick += 1
+        if currentTheme == "antigravity" && themePollTick % 12 == 0 {
+            applyCurrentTheme()
+        }
+
         guard isAgyActive, let agy = currentAgyFrame, userVisibleOverride else {
             hudPanel.conceal(agyFrame: currentAgyFrame, animated: false)
             drawerPanel.hideDrawer()
@@ -226,18 +257,22 @@ final class HudController: NSObject {
             autoHideEnabled = payload.layout.autoHideEnabled ?? true
             autoHideDelay = TimeInterval(max(1, min(60, payload.layout.autoHideDelaySec ?? 3)))
             currentHudWidth = max(196, min(280, payload.layout.hudWidth ?? 242))
-            currentBgOpacity = max(20, min(100, payload.layout.panelBgOpacity ?? 85))
+            currentBgOpacity = max(50, min(100, payload.layout.panelBgOpacity ?? 85))
+            currentTheme = payload.layout.panelTheme ?? "antigravity"
             currentDisplay = payload.layout.hudDisplay ?? .defaults
 
+            applyCurrentTheme()
             hudPanel.update(payload: payload, agyFrame: currentAgyFrame)
             drawerPanel.update(payload: payload)
+            settingsPanel.applyBackgroundOpacity(currentBgOpacity)
             if settingsPanel.isSettingsOpen {
                 settingsPanel.update(
                     display: currentDisplay,
                     autoHideEnabled: autoHideEnabled,
                     delaySec: Int(round(autoHideDelay)),
                     hudWidth: currentHudWidth,
-                    bgOpacity: currentBgOpacity
+                    bgOpacity: currentBgOpacity,
+                    panelTheme: currentTheme
                 )
             }
             syncVisibilityAndFrames()
@@ -301,11 +336,11 @@ final class HudController: NSObject {
 
 let args = CommandLine.arguments
 if args.contains("--version") {
-    print("usage-hud 1.0.0")
+    print("usage-hud 1.1.0")
     exit(0)
 }
 if args.contains("--self-test") {
-    print("{\"ok\":true,\"binary\":\"usage-hud\",\"version\":\"1.0.0\"}")
+    print("{\"ok\":true,\"binary\":\"usage-hud\",\"version\":\"1.1.0\"}")
     exit(0)
 }
 

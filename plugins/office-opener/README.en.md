@@ -13,7 +13,7 @@
 
 [简体中文](./README.md) | English | [← Back to Antigravity Plugins](../../README.en.md)
 
-[Highlights](#-highlights) • [Supported Platforms](#-supported-platforms--apps) • [Installation](#-installation) • [MCP Tools](#-mcp-tools-reference) • [FAQ](#-faq)
+[Highlights](#-highlights) • [Supported Platforms](#-supported-platforms--apps) • [Installation](#-installation) • [MCP Tools](#-mcp-tools-reference) • [FAQ](#-faq) • [Changelog](./CHANGELOG.en.md)
 
 </div>
 

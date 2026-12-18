@@ -50,7 +50,7 @@ async function main() {
 
   const server = new McpServer({
     name: "usage-monitor",
-    version: "1.0.0",
+    version: "1.1.0",
   });
 
   // Plain non-UI tool: NEVER registers aux_pane or global entrypoints.
@@ -59,13 +59,13 @@ async function main() {
     {
       title: "控制 Usage Monitor 悬浮面板",
       description:
-        "查看或控制 macOS 原生 Usage Monitor 悬浮面板（显隐、展开右侧 1天/7天/30天统计抽屉、重置位置、刷新官方配额）。",
+        "查看或控制 macOS 原生 Usage Monitor 悬浮面板（显隐、展开右侧 1天/7天/14天/30天统计抽屉、重置位置、刷新官方配额）。",
       inputSchema: {
         action: z
           .enum(["status", "show", "hide", "toggle_drawer", "reset_positions", "refresh_quota"])
           .default("status")
           .describe("操作类型"),
-        range: z.enum(["1d", "7d", "30d"]).optional().describe("可选：切换统计周期（1d / 7d / 30d）"),
+        range: z.enum(["1d", "7d", "14d", "30d"]).optional().describe("可选：切换统计周期（1d / 7d / 14d / 30d）"),
       },
     },
     async ({ action, range }) => {

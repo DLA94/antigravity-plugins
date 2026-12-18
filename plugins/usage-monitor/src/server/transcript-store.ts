@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { QuotaSnapshot } from "./agy-quota.js";
 import type { LsConversationMeta } from "./ls-client.js";
-import { resolveModelMeta, type QuotaFamily } from "./model-limits.js";
+import { normalizeStatsModelId, resolveModelMeta, type QuotaFamily } from "./model-limits.js";
 import type { HudLayoutState, StatsRange } from "./storage.js";
 
 export type ContextHealth = "healthy" | "compact_soon" | "warn" | "danger";
@@ -92,6 +92,14 @@ export interface PeriodSummary {
   activeSessions: number;
 }
 
+export interface ModelBucketUsage {
+  uncachedInputTokens: number;
+  cacheReadTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  calls: number;
+}
+
 export interface TrendBucket {
   key: string;
   label: string;
@@ -100,6 +108,7 @@ export interface TrendBucket {
   outputTokens: number;
   totalTokens: number;
   calls: number;
+  byModel: Record<string, ModelBucketUsage>;
 }
 
 export interface ModelRow {
@@ -529,13 +538,14 @@ export class TranscriptStore {
     range: StatsRange,
     nowMs: number,
   ): { summary: PeriodSummary; trend: TrendBucket[]; models: ModelRow[] } {
+    const days = range === "7d" ? 7 : range === "14d" ? 14 : 30;
     const cutoffMs =
       range === "1d"
         ? new Date(new Date(nowMs).setHours(0, 0, 0, 0)).getTime()
         : (() => {
             const d = new Date(nowMs);
             d.setHours(0, 0, 0, 0);
-            d.setDate(d.getDate() - (range === "7d" ? 6 : 29));
+            d.setDate(d.getDate() - (days - 1));
             return d.getTime();
           })();
 
@@ -551,10 +561,10 @@ export class TranscriptStore {
           outputTokens: 0,
           totalTokens: 0,
           calls: 0,
+          byModel: {},
         });
       }
     } else {
-      const days = range === "7d" ? 7 : 30;
       const base = new Date(nowMs);
       base.setHours(0, 0, 0, 0);
       for (let i = days - 1; i >= 0; i -= 1) {
@@ -569,6 +579,7 @@ export class TranscriptStore {
           outputTokens: 0,
           totalTokens: 0,
           calls: 0,
+          byModel: {},
         });
       }
     }
@@ -602,12 +613,13 @@ export class TranscriptStore {
         outputTokens += step.outputTokens;
         toolCalls += step.toolNames.length;
 
-        const m = modelMap.get(step.model) || { calls: 0, input: 0, cacheRead: 0, output: 0 };
+        const statsModelId = normalizeStatsModelId(step.model);
+        const m = modelMap.get(statsModelId) || { calls: 0, input: 0, cacheRead: 0, output: 0 };
         m.calls += 1;
         m.input += step.inputTokens;
         m.cacheRead += step.cacheReadTokens;
         m.output += step.outputTokens;
-        modelMap.set(step.model, m);
+        modelMap.set(statsModelId, m);
 
         const bucketKey =
           range === "1d"
@@ -620,6 +632,19 @@ export class TranscriptStore {
           bucket.outputTokens += step.outputTokens;
           bucket.totalTokens += step.inputTokens + step.outputTokens;
           bucket.calls += 1;
+          const mb = bucket.byModel[statsModelId] || {
+            uncachedInputTokens: 0,
+            cacheReadTokens: 0,
+            outputTokens: 0,
+            totalTokens: 0,
+            calls: 0,
+          };
+          mb.uncachedInputTokens += step.uncachedInputTokens;
+          mb.cacheReadTokens += step.cacheReadTokens;
+          mb.outputTokens += step.outputTokens;
+          mb.totalTokens += step.inputTokens + step.outputTokens;
+          mb.calls += 1;
+          bucket.byModel[statsModelId] = mb;
         }
       }
     }

@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_COMPACT_THRESHOLD } from "./model-limits.js";
 
-export type StatsRange = "1d" | "7d" | "30d";
+export type StatsRange = "1d" | "7d" | "14d" | "30d";
+export type PanelThemeMode = "light" | "dark" | "system" | "antigravity";
 
 export interface RelativeOffset {
   x: number;
@@ -40,6 +41,7 @@ export interface HudLayoutState {
   autoHideDelaySec: number;
   hudWidth: number;
   panelBgOpacity: number;
+  panelTheme: PanelThemeMode;
   hudDisplay: HudDisplayConfig;
   selectedRange: StatsRange;
   compactThresholdTokens: number;
@@ -48,7 +50,8 @@ export interface HudLayoutState {
   lastTrackedConversationId: string | null;
 }
 
-const VALID_RANGES = new Set<StatsRange>(["1d", "7d", "30d"]);
+const VALID_RANGES = new Set<StatsRange>(["1d", "7d", "14d", "30d"]);
+const VALID_THEMES = new Set<PanelThemeMode>(["light", "dark", "system", "antigravity"]);
 
 export const DEFAULT_HUD_STATE: HudLayoutState = {
   hudOffsetFromBottomLeft: { x: 12, y: 54 },
@@ -59,6 +62,7 @@ export const DEFAULT_HUD_STATE: HudLayoutState = {
   autoHideDelaySec: 3,
   hudWidth: 242,
   panelBgOpacity: 85,
+  panelTheme: "antigravity",
   hudDisplay: { ...DEFAULT_HUD_DISPLAY },
   selectedRange: "1d",
   compactThresholdTokens: DEFAULT_COMPACT_THRESHOLD,
@@ -124,7 +128,11 @@ export function sanitizeHudState(
       typeof input.autoHideEnabled === "boolean" ? input.autoHideEnabled : base.autoHideEnabled,
     autoHideDelaySec: clampNumber(input.autoHideDelaySec, 1, 60, base.autoHideDelaySec),
     hudWidth: clampNumber(input.hudWidth, 196, 280, base.hudWidth),
-    panelBgOpacity: clampNumber(input.panelBgOpacity, 20, 100, base.panelBgOpacity),
+    panelBgOpacity: clampNumber(input.panelBgOpacity, 50, 100, base.panelBgOpacity),
+    panelTheme:
+      typeof input.panelTheme === "string" && VALID_THEMES.has(input.panelTheme as PanelThemeMode)
+        ? (input.panelTheme as PanelThemeMode)
+        : base.panelTheme,
     hudDisplay: sanitizeHudDisplay(input.hudDisplay, base.hudDisplay),
     selectedRange:
       typeof input.selectedRange === "string" && VALID_RANGES.has(input.selectedRange as StatsRange)
@@ -187,6 +195,7 @@ export class StateStorage {
       autoHideDelaySec: 3,
       hudWidth: 242,
       panelBgOpacity: 85,
+      panelTheme: "antigravity",
       hudDisplay: { ...DEFAULT_HUD_DISPLAY },
     });
   }

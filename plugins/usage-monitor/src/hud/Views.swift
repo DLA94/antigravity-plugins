@@ -74,23 +74,189 @@ enum HudFormat {
     }
 }
 
+struct ThemePalette {
+    let isDark: Bool
+    let background: NSColor
+    let cardBackground: NSColor
+    let border: NSColor
+    let divider: NSColor
+    let foreground: NSColor
+    let secondaryForeground: NSColor
+    let tertiaryForeground: NSColor
+    let accent: NSColor
+    let controlFill: NSColor
+    let controlHoverFill: NSColor
+    let trackBackground: NSColor
+    let chartSurface: NSColor
+
+    static let dark = ThemePalette(
+        isDark: true,
+        background: NSColor(srgbRed: 7.0 / 255.0, green: 7.0 / 255.0, blue: 8.0 / 255.0, alpha: 1.0), // #070708
+        cardBackground: NSColor(srgbRed: 17.0 / 255.0, green: 17.0 / 255.0, blue: 20.0 / 255.0, alpha: 1.0), // #111114
+        border: NSColor(srgbRed: 34.0 / 255.0, green: 34.0 / 255.0, blue: 38.0 / 255.0, alpha: 1.0), // #222226
+        divider: NSColor(srgbRed: 28.0 / 255.0, green: 28.0 / 255.0, blue: 32.0 / 255.0, alpha: 1.0), // #1C1C20
+        foreground: NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 1.0), // #FFFFFF
+        secondaryForeground: NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 0.68),
+        tertiaryForeground: NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 0.45),
+        accent: NSColor(srgbRed: 47.0 / 255.0, green: 113.0 / 255.0, blue: 227.0 / 255.0, alpha: 1.0), // #2F71E3
+        controlFill: NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 0.08),
+        controlHoverFill: NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 0.15),
+        trackBackground: NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 0.12),
+        chartSurface: NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 0.03)
+    )
+
+    static let light = ThemePalette(
+        isDark: false,
+        background: NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 1.0), // #FFFFFF
+        cardBackground: NSColor(srgbRed: 248.0 / 255.0, green: 248.0 / 255.0, blue: 250.0 / 255.0, alpha: 1.0), // #F8F8FA
+        border: NSColor(srgbRed: 229.0 / 255.0, green: 229.0 / 255.0, blue: 234.0 / 255.0, alpha: 1.0), // #E5E5EA
+        divider: NSColor(srgbRed: 235.0 / 255.0, green: 235.0 / 255.0, blue: 240.0 / 255.0, alpha: 1.0), // #EBEBF0
+        foreground: NSColor(srgbRed: 10.0 / 255.0, green: 10.0 / 255.0, blue: 12.0 / 255.0, alpha: 1.0), // #0A0A0C
+        secondaryForeground: NSColor(srgbRed: 10.0 / 255.0, green: 10.0 / 255.0, blue: 12.0 / 255.0, alpha: 0.62),
+        tertiaryForeground: NSColor(srgbRed: 10.0 / 255.0, green: 10.0 / 255.0, blue: 12.0 / 255.0, alpha: 0.42),
+        accent: NSColor(srgbRed: 47.0 / 255.0, green: 117.0 / 255.0, blue: 195.0 / 255.0, alpha: 1.0), // #2F75C3
+        controlFill: NSColor(srgbRed: 10.0 / 255.0, green: 10.0 / 255.0, blue: 12.0 / 255.0, alpha: 0.05),
+        controlHoverFill: NSColor(srgbRed: 10.0 / 255.0, green: 10.0 / 255.0, blue: 12.0 / 255.0, alpha: 0.10),
+        trackBackground: NSColor(srgbRed: 10.0 / 255.0, green: 10.0 / 255.0, blue: 12.0 / 255.0, alpha: 0.09),
+        chartSurface: NSColor(srgbRed: 10.0 / 255.0, green: 10.0 / 255.0, blue: 12.0 / 255.0, alpha: 0.025)
+    )
+
+    static func forAppearance(_ appearance: NSAppearance) -> ThemePalette {
+        return appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .dark : .light
+    }
+}
+
+enum ThemeResolver {
+    static func resolveAppearance(mode: String) -> NSAppearance? {
+        switch mode {
+        case "light":
+            return NSAppearance(named: .aqua)
+        case "dark":
+            return NSAppearance(named: .darkAqua)
+        case "antigravity":
+            return detectAntigravityAppearance()
+        default:
+            return nil
+        }
+    }
+
+    static func detectAntigravityAppearance() -> NSAppearance? {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let cfgPath = "\(home)/.gemini/config/config.json"
+        if let data = try? Data(contentsOf: URL(fileURLWithPath: cfgPath)),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let userSettings = json["userSettings"] as? [String: Any],
+           let themeMode = userSettings["themeMode"] as? String {
+            let upper = themeMode.uppercased()
+            if upper.contains("LIGHT") {
+                return NSAppearance(named: .aqua)
+            }
+            if upper.contains("DARK") {
+                return NSAppearance(named: .darkAqua)
+            }
+            if upper.contains("INHERIT") || upper.contains("SYSTEM") {
+                return nil
+            }
+        }
+
+        let appStoragePath = "\(home)/Library/Application Support/Antigravity/app_storage.json"
+        if let data = try? Data(contentsOf: URL(fileURLWithPath: appStoragePath)),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let hex = json["hubSurfaceBackgroundColor"] as? String {
+            let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+            if cleaned.count == 6, let val = UInt32(cleaned, radix: 16) {
+                let r = Double((val >> 16) & 0xFF)
+                let g = Double((val >> 8) & 0xFF)
+                let b = Double(val & 0xFF)
+                let luma = 0.299 * r + 0.587 * g + 0.114 * b
+                return luma >= 128.0 ? NSAppearance(named: .aqua) : NSAppearance(named: .darkAqua)
+            }
+        }
+
+        return nil
+    }
+
+    static func panelBorderColor(for appearance: NSAppearance) -> CGColor {
+        return ThemePalette.forAppearance(appearance).border.cgColor
+    }
+
+    static func markSubtreeNeedsDisplay(_ view: NSView) {
+        view.needsDisplay = true
+        for sub in view.subviews {
+            markSubtreeNeedsDisplay(sub)
+        }
+    }
+
+    static func applyCardOpacity(_ pct: Int, in view: NSView) {
+        if let card = view as? DashboardCardView {
+            card.applyOpacityPercent(pct)
+        }
+        for sub in view.subviews {
+            applyCardOpacity(pct, in: sub)
+        }
+    }
+}
+
+final class HairlineDividerView: NSView {
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        applyDividerColor()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyDividerColor()
+    }
+
+    private func applyDividerColor() {
+        let color = ThemePalette.forAppearance(effectiveAppearance).divider
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = color.cgColor
+        }
+    }
+}
+
 final class FlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 
 final class DashboardCardView: NSView {
+    private var opacityFraction: CGFloat = 0.85
+
     init(cornerRadius: CGFloat = 10) {
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = cornerRadius
         layer?.masksToBounds = true
-        layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.045).cgColor
         layer?.borderWidth = 1
-        layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.24).cgColor
+        applyCardColors()
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    func applyOpacityPercent(_ pct: Int) {
+        opacityFraction = CGFloat(max(50, min(100, pct))) / 100.0
+        applyCardColors()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyCardColors()
+    }
+
+    private func applyCardColors() {
+        let palette = ThemePalette.forAppearance(effectiveAppearance)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = palette.cardBackground.withAlphaComponent(opacityFraction * 0.85).cgColor
+            layer?.borderColor = palette.border.withAlphaComponent(max(0.55, opacityFraction)).cgColor
+        }
     }
 }
 
@@ -139,6 +305,7 @@ final class StatusPillView: NSView {
 
 final class IconCircleButton: NSButton {
     private var trackingArea: NSTrackingArea?
+    private var isHovered = false
 
     init(symbolName: String, fallbackTitle: String, tooltip: String) {
         super.init(frame: NSRect(x: 0, y: 0, width: 24, height: 24))
@@ -147,24 +314,35 @@ final class IconCircleButton: NSButton {
         setButtonType(.momentaryChange)
         wantsLayer = true
         layer?.cornerRadius = 6
-        layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.06).cgColor
         toolTip = tooltip
 
         if #available(macOS 11.0, *),
            let img = NSImage(systemSymbolName: symbolName, accessibilityDescription: tooltip) {
             let cfg = NSImage.SymbolConfiguration(pointSize: 11.5, weight: .medium)
             image = img.withSymbolConfiguration(cfg)
-            contentTintColor = .secondaryLabelColor
             imagePosition = .imageOnly
         } else {
             title = fallbackTitle
             font = NSFont.systemFont(ofSize: 12, weight: .medium)
-            contentTintColor = .secondaryLabelColor
         }
+        applyButtonChrome()
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyButtonChrome()
+    }
+
+    private func applyButtonChrome() {
+        let palette = ThemePalette.forAppearance(effectiveAppearance)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = (isHovered ? palette.controlHoverFill : palette.controlFill).cgColor
+            contentTintColor = isHovered ? palette.foreground : palette.secondaryForeground
+        }
     }
 
     override func updateTrackingAreas() {
@@ -176,43 +354,23 @@ final class IconCircleButton: NSButton {
     }
 
     override func mouseEntered(with event: NSEvent) {
-        layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.13).cgColor
-        contentTintColor = .labelColor
+        isHovered = true
+        applyButtonChrome()
     }
 
     override func mouseExited(with event: NSEvent) {
-        layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.06).cgColor
-        contentTintColor = .secondaryLabelColor
-    }
-}
-
-final class TintFillView: NSView {
-    var tintAlpha: CGFloat = 0.5 { didSet { needsDisplay = true } }
-
-    override func draw(_ dirtyRect: NSRect) {
-        NSColor.windowBackgroundColor.withAlphaComponent(tintAlpha).setFill()
-        dirtyRect.fill()
+        isHovered = false
+        applyButtonChrome()
     }
 }
 
 final class HudBackdropView: NSView {
-    private let effectView = NSVisualEffectView(frame: .zero)
-    private let tintView = TintFillView(frame: .zero)
+    private var opacityFraction: CGFloat = 0.85
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        effectView.material = .popover
-        effectView.blendingMode = .behindWindow
-        effectView.state = .active
-        effectView.autoresizingMask = [.width, .height]
-        effectView.frame = bounds
-
-        tintView.autoresizingMask = [.width, .height]
-        tintView.frame = bounds
-
-        addSubview(effectView)
-        addSubview(tintView)
-        applyOpacityPercent(85)
+        wantsLayer = true
+        applyBackdropColor()
     }
 
     required init?(coder: NSCoder) {
@@ -220,10 +378,21 @@ final class HudBackdropView: NSView {
     }
 
     func applyOpacityPercent(_ pct: Int) {
-        let p = CGFloat(max(20, min(100, pct))) / 100.0
-        effectView.alphaValue = p
-        let normalized = (p - 0.2) / 0.8
-        tintView.tintAlpha = 0.04 + normalized * normalized * 0.92
+        opacityFraction = CGFloat(max(50, min(100, pct))) / 100.0
+        applyBackdropColor()
+    }
+
+    private func applyBackdropColor() {
+        let palette = ThemePalette.forAppearance(effectiveAppearance)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = palette.background.withAlphaComponent(opacityFraction).cgColor
+        }
+        needsDisplay = true
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyBackdropColor()
     }
 }
 
@@ -244,15 +413,26 @@ final class DraggableContainerView: NSView {
         layer?.cornerRadius = 11
         layer?.masksToBounds = true
         layer?.borderWidth = 1
-        layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.35).cgColor
 
         backdrop.autoresizingMask = [.width, .height]
         backdrop.frame = bounds
         addSubview(backdrop)
+        refreshChrome()
     }
 
     func applyBackgroundOpacity(_ pct: Int) {
         backdrop.applyOpacityPercent(pct)
+    }
+
+    func refreshChrome() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.borderColor = ThemeResolver.panelBorderColor(for: effectiveAppearance)
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        refreshChrome()
     }
 
     required init?(coder: NSCoder) {
@@ -311,7 +491,7 @@ final class MiniProgressBar: NSView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         let bg = NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2)
-        NSColor.labelColor.withAlphaComponent(0.10).setFill()
+        ThemePalette.forAppearance(effectiveAppearance).trackBackground.setFill()
         bg.fill()
 
         let clamped = max(0.0, min(1.0, fraction))
@@ -344,25 +524,25 @@ final class UsageHudPanel: NSPanel {
     private let configBtn = NSButton(frame: .zero)
     private let chevronLabel = NSTextField(labelWithString: "›")
 
-    private let divCtx = NSView(frame: .zero)
+    private let divCtx = HairlineDividerView(frame: .zero)
     private let contextLabel = NSTextField(labelWithString: "上下文 -- / --")
     private let contextBar = MiniProgressBar(frame: .zero)
 
-    private let div0 = NSView(frame: .zero)
+    private let div0 = HairlineDividerView(frame: .zero)
     private let geminiHeader = NSTextField(labelWithString: "Gemini 模型")
     private let gemini5hLabel = NSTextField(labelWithString: "5h 配额  检测中")
     private let gemini5hBar = MiniProgressBar(frame: .zero)
     private let geminiWeekLabel = NSTextField(labelWithString: "周配额   检测中")
     private let geminiWeekBar = MiniProgressBar(frame: .zero)
 
-    private let div1 = NSView(frame: .zero)
+    private let div1 = HairlineDividerView(frame: .zero)
     private let claudeHeader = NSTextField(labelWithString: "Claude 模型")
     private let claude5hLabel = NSTextField(labelWithString: "5h 配额  检测中")
     private let claude5hBar = MiniProgressBar(frame: .zero)
     private let claudeWeekLabel = NSTextField(labelWithString: "周配额   检测中")
     private let claudeWeekBar = MiniProgressBar(frame: .zero)
 
-    private let div2 = NSView(frame: .zero)
+    private let div2 = HairlineDividerView(frame: .zero)
     private let todayUsageLabel = NSTextField(labelWithString: "今日用量 -- · 调用 0 次")
     private let todayCacheLabel = NSTextField(labelWithString: "缓存命中率 --%")
 
@@ -427,11 +607,6 @@ final class UsageHudPanel: NSPanel {
         chevronLabel.textColor = .secondaryLabelColor
         chevronLabel.alignment = .right
 
-        for div in [divCtx, div0, div1, div2] {
-            div.wantsLayer = true
-            div.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.28).cgColor
-        }
-
         contextLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .medium)
         contextLabel.textColor = .labelColor
         contextLabel.lineBreakMode = .byTruncatingTail
@@ -481,7 +656,24 @@ final class UsageHudPanel: NSPanel {
             self?.onToggleDrawer?()
         }
 
+        applyPaletteColors()
         applyDisplayLayout(display: .defaults, width: 242)
+    }
+
+    private func applyPaletteColors() {
+        let palette = ThemePalette.forAppearance(container.effectiveAppearance)
+        modelLabel.textColor = palette.foreground
+        configBtn.contentTintColor = palette.secondaryForeground
+        chevronLabel.textColor = palette.secondaryForeground
+        contextLabel.textColor = palette.foreground
+        geminiHeader.textColor = palette.secondaryForeground
+        gemini5hLabel.textColor = palette.foreground
+        geminiWeekLabel.textColor = palette.foreground
+        claudeHeader.textColor = palette.secondaryForeground
+        claude5hLabel.textColor = palette.foreground
+        claudeWeekLabel.textColor = palette.foreground
+        todayUsageLabel.textColor = palette.secondaryForeground
+        todayCacheLabel.textColor = palette.tertiaryForeground
     }
 
     @objc private func handleConfigClicked() {
@@ -490,6 +682,14 @@ final class UsageHudPanel: NSPanel {
 
     func applyBackgroundOpacity(_ pct: Int) {
         container.applyBackgroundOpacity(pct)
+    }
+
+    func applyAppearance(_ newAppearance: NSAppearance?) {
+        appearance = newAppearance
+        container.refreshChrome()
+        applyPaletteColors()
+        ThemeResolver.markSubtreeNeedsDisplay(container)
+        invalidateShadow()
     }
 
     func applyConfig(display: HudDisplayConfig, width: Int, agyFrame: NSRect?) {

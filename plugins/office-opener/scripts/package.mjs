@@ -97,6 +97,12 @@ function main() {
   copyFile(path.join(projectRoot, "rules/AGENTS.md"), path.join(stagedDir, "rules/AGENTS.md"));
   copyFile(path.join(projectRoot, "README.md"), path.join(stagedDir, "README.md"));
   copyFile(path.join(projectRoot, "README.en.md"), path.join(stagedDir, "README.en.md"));
+  for (const changelog of ["CHANGELOG.md", "CHANGELOG.en.md"]) {
+    const clPath = path.join(projectRoot, changelog);
+    if (fs.existsSync(clPath)) {
+      copyFile(clPath, path.join(stagedDir, changelog));
+    }
+  }
   copyFile(path.join(projectRoot, "LICENSE"), path.join(stagedDir, "LICENSE"));
   copyFile(serverCjs, path.join(stagedDir, "dist/server.cjs"));
   copyFile(appHtml, path.join(stagedDir, "dist/app.html"));

@@ -87,7 +87,14 @@ function main() {
   copyFile(path.join(projectRoot, "install.sh"), path.join(stagedDir, "install.sh"), 0o755);
   copyFile(path.join(projectRoot, "uninstall.sh"), path.join(stagedDir, "uninstall.sh"), 0o755);
   copyFile(path.join(projectRoot, "assets/logo.svg"), path.join(stagedDir, "assets/logo.svg"));
-  for (const img of ["preview-overview.png", "preview-hud-settings.png", "preview-stats-dashboard.png"]) {
+  for (const img of [
+    "preview-light-hud.png",
+    "preview-light-stats.jpg",
+    "preview-light-settings.jpg",
+    "preview-dark-hud.png",
+    "preview-dark-stats.jpg",
+    "preview-dark-settings.jpg",
+  ]) {
     const imgPath = path.join(projectRoot, "assets", img);
     if (fs.existsSync(imgPath)) {
       copyFile(imgPath, path.join(stagedDir, "assets", img));
@@ -95,6 +102,12 @@ function main() {
   }
   copyFile(path.join(projectRoot, "README.md"), path.join(stagedDir, "README.md"));
   copyFile(path.join(projectRoot, "README.en.md"), path.join(stagedDir, "README.en.md"));
+  for (const changelog of ["CHANGELOG.md", "CHANGELOG.en.md"]) {
+    const clPath = path.join(projectRoot, changelog);
+    if (fs.existsSync(clPath)) {
+      copyFile(clPath, path.join(stagedDir, changelog));
+    }
+  }
   copyFile(path.join(projectRoot, "LICENSE"), path.join(stagedDir, "LICENSE"));
   copyFile(serverCjs, path.join(stagedDir, "dist/server.cjs"));
 

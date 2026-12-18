@@ -10,6 +10,215 @@ final class TrendChartView: NSView {
             needsDisplay = true
         }
     }
+    var selectedModelId: String? = nil { didSet { needsDisplay = true } }
+
+    private var hoveredIndex: Int? = nil
+    private var trackingArea: NSTrackingArea?
+    private var barRects: [NSRect] = []
+
+    private func resolvedValues(for bucket: TrendBucket) -> (cache: Int, uncached: Int, out: Int, total: Int, calls: Int) {
+        if let sel = selectedModelId {
+            let m = bucket.byModel?[sel]
+            return (
+                cache: m?.cacheReadTokens ?? 0,
+                uncached: m?.uncachedInputTokens ?? 0,
+                out: m?.outputTokens ?? 0,
+                total: m?.totalTokens ?? 0,
+                calls: m?.calls ?? 0
+            )
+        }
+        return (
+            cache: bucket.cacheReadTokens,
+            uncached: bucket.uncachedInputTokens,
+            out: bucket.outputTokens,
+            total: bucket.totalTokens,
+            calls: bucket.calls
+        )
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let ta = trackingArea { removeTrackingArea(ta) }
+        let ta = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(ta)
+        trackingArea = ta
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        let idx = barRects.firstIndex { $0.contains(pt) }
+        if idx != hoveredIndex {
+            hoveredIndex = idx
+            needsDisplay = true
+        }
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        if hoveredIndex != nil {
+            hoveredIndex = nil
+            needsDisplay = true
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        let palette = ThemePalette.forAppearance(effectiveAppearance)
+        let bg = NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8)
+        palette.chartSurface.setFill()
+        bg.fill()
+
+        guard !buckets.isEmpty else {
+            barRects = []
+            let emptyAttrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 11),
+                .foregroundColor: NSColor.tertiaryLabelColor,
+            ]
+            let s = NSAttributedString(string: "暂无趋势数据", attributes: emptyAttrs)
+            let sz = s.size()
+            s.draw(at: NSPoint(x: (bounds.width - sz.width) / 2, y: (bounds.height - sz.height) / 2))
+            return
+        }
+
+        let padL: CGFloat = 40
+        let padR: CGFloat = 10
+        let padT: CGFloat = 24
+        let padB: CGFloat = 22
+        let innerW = max(10, bounds.width - padL - padR)
+        let innerH = max(10, bounds.height - padT - padB)
+        let maxVal = max(1000, buckets.map { resolvedValues(for: $0).total }.max() ?? 1000)
+
+        let yAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
+            .foregroundColor: palette.tertiaryForeground,
+        ]
+        for ratio in [0.0, 0.5, 1.0] {
+            let y = padB + innerH * CGFloat(ratio)
+            let grid = NSBezierPath()
+            grid.move(to: NSPoint(x: padL, y: y))
+            grid.line(to: NSPoint(x: bounds.width - padR, y: y))
+            grid.lineWidth = 0.75
+            if ratio > 0 {
+                grid.setLineDash([3, 3], count: 2, phase: 0)
+            }
+            palette.divider.setStroke()
+            grid.stroke()
+
+            let val = Int(Double(maxVal) * ratio)
+            let lbl = ratio == 0 ? "0" : HudFormat.tokens(val)
+            let attr = NSAttributedString(string: lbl, attributes: yAttrs)
+            let sz = attr.size()
+            attr.draw(at: NSPoint(x: max(2, padL - sz.width - 6), y: y - sz.height / 2))
+        }
+
+        let slotW = innerW / CGFloat(buckets.count)
+        let barW = max(4, min(18, slotW * 0.62))
+        let xAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
+            .foregroundColor: palette.tertiaryForeground,
+        ]
+        let labelStep = max(1, buckets.count / 5)
+
+        let cacheColor = palette.accent
+        let uncachedColor = NSColor(calibratedRed: 0.078, green: 0.722, blue: 0.651, alpha: 1.0) // #14B8A6
+        let outputColor = NSColor(calibratedRed: 0.659, green: 0.333, blue: 0.969, alpha: 1.0) // #A855F7
+
+        var nextRects: [NSRect] = []
+        for (idx, b) in buckets.enumerated() {
+            let slotX = padL + CGFloat(idx) * slotW
+            nextRects.append(NSRect(x: slotX, y: padB, width: slotW, height: innerH + 6))
+
+            if hoveredIndex == idx {
+                let hi = NSBezierPath(
+                    roundedRect: NSRect(x: slotX + 1, y: padB, width: max(4, slotW - 2), height: innerH + 2),
+                    xRadius: 4,
+                    yRadius: 4
+                )
+                NSColor.labelColor.withAlphaComponent(0.06).setFill()
+                hi.fill()
+            }
+
+            let x = slotX + (slotW - barW) / 2
+            var cursorY = padB
+
+            let vals = resolvedValues(for: b)
+            let cacheH = CGFloat(vals.cache) / CGFloat(maxVal) * innerH
+            let uncachedH = CGFloat(vals.uncached) / CGFloat(maxVal) * innerH
+            let outH = CGFloat(vals.out) / CGFloat(maxVal) * innerH
+
+            let segs: [(CGFloat, NSColor)] = [
+                (cacheH, cacheColor),
+                (uncachedH, uncachedColor),
+                (outH, outputColor),
+            ].filter { $0.0 > 0.5 }
+
+            for (segIdx, seg) in segs.enumerated() {
+                let h = max(1.5, seg.0)
+                let rect = NSRect(x: x, y: cursorY, width: barW, height: h)
+                seg.1.setFill()
+                if segIdx == segs.count - 1 && h >= 4 {
+                    let path = NSBezierPath(roundedRect: rect, xRadius: min(3, barW / 2), yRadius: min(3, barW / 2))
+                    path.fill()
+                } else {
+                    rect.fill()
+                }
+                cursorY += h
+            }
+
+            if idx % labelStep == 0 || idx == buckets.count - 1 {
+                let s = NSAttributedString(string: b.label, attributes: xAttrs)
+                let size = s.size()
+                s.draw(at: NSPoint(x: max(padL, min(bounds.width - size.width - 4, x + barW / 2 - size.width / 2)), y: 4))
+            }
+        }
+        barRects = nextRects
+
+        if let hiIdx = hoveredIndex, hiIdx >= 0 && hiIdx < buckets.count {
+            let b = buckets[hiIdx]
+            let vals = resolvedValues(for: b)
+            let text = "\(b.label) · 总计 \(HudFormat.tokens(vals.total)) · 缓存 \(HudFormat.tokens(vals.cache)) · 输出 \(HudFormat.tokens(vals.out)) · \(vals.calls)次"
+            let tipAttrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .medium),
+                .foregroundColor: NSColor.white,
+            ]
+            let attr = NSAttributedString(string: text, attributes: tipAttrs)
+            let sz = attr.size()
+            let pillW = min(bounds.width - 12, sz.width + 14)
+            let pillRect = NSRect(x: (bounds.width - pillW) / 2, y: bounds.height - 20, width: pillW, height: 17)
+            let pill = NSBezierPath(roundedRect: pillRect, xRadius: 8.5, yRadius: 8.5)
+            NSColor.black.withAlphaComponent(0.76).setFill()
+            pill.fill()
+            attr.draw(in: NSRect(x: pillRect.minX + 7, y: pillRect.minY + 2, width: pillRect.width - 14, height: 13))
+        }
+    }
+}
+
+// MARK: - Per-Model Stacked Timeline Chart & Clickable Legend Row
+
+func modelPaletteColors(accent: NSColor) -> [NSColor] {
+    return [
+        accent,
+        NSColor(srgbRed: 0.659, green: 0.333, blue: 0.969, alpha: 1.0), // #A855F7
+        NSColor(srgbRed: 0.078, green: 0.722, blue: 0.651, alpha: 1.0), // #14B8A6
+        NSColor(srgbRed: 0.961, green: 0.620, blue: 0.043, alpha: 1.0), // #F59E0B
+        NSColor(srgbRed: 0.925, green: 0.282, blue: 0.600, alpha: 1.0), // #EC4899
+        NSColor(srgbRed: 0.388, green: 0.400, blue: 0.945, alpha: 1.0), // #6366F1
+    ]
+}
+
+final class ModelTimelineChartView: NSView {
+    var buckets: [TrendBucket] = [] {
+        didSet {
+            hoveredIndex = nil
+            needsDisplay = true
+        }
+    }
+    var models: [ModelRow] = [] { didSet { needsDisplay = true } }
+    var selectedModelId: String? = nil { didSet { needsDisplay = true } }
 
     private var hoveredIndex: Int? = nil
     private var trackingArea: NSTrackingArea?
@@ -46,20 +255,36 @@ final class TrendChartView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        let palette = ThemePalette.forAppearance(effectiveAppearance)
         let bg = NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8)
-        NSColor.labelColor.withAlphaComponent(0.03).setFill()
+        palette.chartSurface.setFill()
         bg.fill()
 
-        guard !buckets.isEmpty else {
+        guard !buckets.isEmpty, !models.isEmpty else {
             barRects = []
             let emptyAttrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: 11),
-                .foregroundColor: NSColor.tertiaryLabelColor,
+                .foregroundColor: palette.tertiaryForeground,
             ]
-            let s = NSAttributedString(string: "暂无趋势数据", attributes: emptyAttrs)
+            let s = NSAttributedString(string: "暂无模型时间数据", attributes: emptyAttrs)
             let sz = s.size()
             s.draw(at: NSPoint(x: (bounds.width - sz.width) / 2, y: (bounds.height - sz.height) / 2))
             return
+        }
+
+        let colors = modelPaletteColors(accent: palette.accent)
+        let topModels = Array(models.prefix(6))
+        let topModelIds = Set(topModels.map { $0.modelId })
+        var colorByModel: [String: NSColor] = [:]
+        var nameByModel: [String: String] = [:]
+        for (i, m) in topModels.enumerated() {
+            colorByModel[m.modelId] = colors[i % colors.count]
+            nameByModel[m.modelId] = m.displayName
+        }
+        for m in models {
+            if nameByModel[m.modelId] == nil {
+                nameByModel[m.modelId] = m.displayName
+            }
         }
 
         let padL: CGFloat = 40
@@ -68,11 +293,18 @@ final class TrendChartView: NSView {
         let padB: CGFloat = 22
         let innerW = max(10, bounds.width - padL - padR)
         let innerH = max(10, bounds.height - padT - padB)
-        let maxVal = max(1000, buckets.map { $0.totalTokens }.max() ?? 1000)
+
+        let bucketValues: [Int] = buckets.map { b in
+            if let sel = selectedModelId {
+                return b.byModel?[sel]?.totalTokens ?? 0
+            }
+            return b.totalTokens
+        }
+        let maxVal = max(1000, bucketValues.max() ?? 1000)
 
         let yAttrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
-            .foregroundColor: NSColor.tertiaryLabelColor,
+            .foregroundColor: palette.tertiaryForeground,
         ]
         for ratio in [0.0, 0.5, 1.0] {
             let y = padB + innerH * CGFloat(ratio)
@@ -83,7 +315,7 @@ final class TrendChartView: NSView {
             if ratio > 0 {
                 grid.setLineDash([3, 3], count: 2, phase: 0)
             }
-            NSColor.separatorColor.withAlphaComponent(ratio == 0 ? 0.35 : 0.22).setStroke()
+            palette.divider.setStroke()
             grid.stroke()
 
             let val = Int(Double(maxVal) * ratio)
@@ -97,13 +329,9 @@ final class TrendChartView: NSView {
         let barW = max(4, min(18, slotW * 0.62))
         let xAttrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
-            .foregroundColor: NSColor.tertiaryLabelColor,
+            .foregroundColor: palette.tertiaryForeground,
         ]
         let labelStep = max(1, buckets.count / 5)
-
-        let cacheColor = NSColor(calibratedRed: 0.231, green: 0.510, blue: 0.965, alpha: 1.0) // #3B82F6
-        let uncachedColor = NSColor(calibratedRed: 0.078, green: 0.722, blue: 0.651, alpha: 1.0) // #14B8A6
-        let outputColor = NSColor(calibratedRed: 0.659, green: 0.333, blue: 0.969, alpha: 1.0) // #A855F7
 
         var nextRects: [NSRect] = []
         for (idx, b) in buckets.enumerated() {
@@ -122,24 +350,39 @@ final class TrendChartView: NSView {
 
             let x = slotX + (slotW - barW) / 2
             var cursorY = padB
+            let byModel = b.byModel ?? [:]
 
-            let cacheH = CGFloat(b.cacheReadTokens) / CGFloat(maxVal) * innerH
-            let uncachedH = CGFloat(b.uncachedInputTokens) / CGFloat(maxVal) * innerH
-            let outH = CGFloat(b.outputTokens) / CGFloat(maxVal) * innerH
+            var segs: [(CGFloat, NSColor)] = []
+            if let sel = selectedModelId {
+                let tok = byModel[sel]?.totalTokens ?? 0
+                if tok > 0 {
+                    let h = CGFloat(tok) / CGFloat(maxVal) * innerH
+                    let c = colorByModel[sel] ?? palette.accent
+                    segs.append((h, c))
+                }
+            } else {
+                for m in topModels {
+                    let tok = byModel[m.modelId]?.totalTokens ?? 0
+                    if tok > 0 {
+                        let h = CGFloat(tok) / CGFloat(maxVal) * innerH
+                        segs.append((h, colorByModel[m.modelId] ?? palette.accent))
+                    }
+                }
+                let otherTok = byModel.reduce(0) { acc, kv in
+                    topModelIds.contains(kv.key) ? acc : acc + kv.value.totalTokens
+                }
+                if otherTok > 0 {
+                    segs.append((CGFloat(otherTok) / CGFloat(maxVal) * innerH, .systemGray))
+                }
+            }
 
-            let segs: [(CGFloat, NSColor)] = [
-                (cacheH, cacheColor),
-                (uncachedH, uncachedColor),
-                (outH, outputColor),
-            ].filter { $0.0 > 0.5 }
-
-            for (segIdx, seg) in segs.enumerated() {
+            let visibleSegs = segs.filter { $0.0 > 0.5 }
+            for (segIdx, seg) in visibleSegs.enumerated() {
                 let h = max(1.5, seg.0)
                 let rect = NSRect(x: x, y: cursorY, width: barW, height: h)
                 seg.1.setFill()
-                if segIdx == segs.count - 1 && h >= 4 {
-                    let path = NSBezierPath(roundedRect: rect, xRadius: min(3, barW / 2), yRadius: min(3, barW / 2))
-                    path.fill()
+                if segIdx == visibleSegs.count - 1 && h >= 4 {
+                    NSBezierPath(roundedRect: rect, xRadius: min(3, barW / 2), yRadius: min(3, barW / 2)).fill()
                 } else {
                     rect.fill()
                 }
@@ -156,12 +399,32 @@ final class TrendChartView: NSView {
 
         if let hiIdx = hoveredIndex, hiIdx >= 0 && hiIdx < buckets.count {
             let b = buckets[hiIdx]
-            let text = "\(b.label) · 总计 \(HudFormat.tokens(b.totalTokens)) · 缓存 \(HudFormat.tokens(b.cacheReadTokens)) · 输出 \(HudFormat.tokens(b.outputTokens)) · \(b.calls)次"
+            let byModel = b.byModel ?? [:]
+            let tipText: String
+            if let sel = selectedModelId {
+                let usage = byModel[sel]
+                let tok = usage?.totalTokens ?? 0
+                let calls = usage?.calls ?? 0
+                let name = nameByModel[sel] ?? sel
+                tipText = tok > 0
+                    ? "\(b.label) · \(name) · \(HudFormat.tokens(tok)) · \(calls)次"
+                    : "\(b.label) · \(name) · 无调用"
+            } else {
+                let ranked = byModel
+                    .filter { $0.value.totalTokens > 0 }
+                    .sorted { $0.value.totalTokens > $1.value.totalTokens }
+                    .prefix(2)
+                    .map { "\(nameByModel[$0.key] ?? $0.key) \(HudFormat.tokens($0.value.totalTokens))" }
+                tipText = ranked.isEmpty
+                    ? "\(b.label) · 无调用"
+                    : "\(b.label) · \(ranked.joined(separator: " · ")) · 共\(b.calls)次"
+            }
+
             let tipAttrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .medium),
                 .foregroundColor: NSColor.white,
             ]
-            let attr = NSAttributedString(string: text, attributes: tipAttrs)
+            let attr = NSAttributedString(string: tipText, attributes: tipAttrs)
             let sz = attr.size()
             let pillW = min(bounds.width - 12, sz.width + 14)
             let pillRect = NSRect(x: (bounds.width - pillW) / 2, y: bounds.height - 20, width: pillW, height: 17)
@@ -170,6 +433,119 @@ final class TrendChartView: NSView {
             pill.fill()
             attr.draw(in: NSRect(x: pillRect.minX + 7, y: pillRect.minY + 2, width: pillRect.width - 14, height: 13))
         }
+    }
+}
+
+final class ModelLegendRowView: NSView {
+    private let onHoverChange: (Bool) -> Void
+    private var isActive = false
+    private let accentColor: NSColor
+    private let nameLbl: NSTextField
+    private let rightLbl: NSTextField
+    private var trackingArea: NSTrackingArea?
+
+    init(
+        model: ModelRow,
+        color: NSColor,
+        initialPalette: ThemePalette,
+        isActive: Bool,
+        isDimmed: Bool,
+        onHoverChange: @escaping (Bool) -> Void
+    ) {
+        self.onHoverChange = onHoverChange
+        self.isActive = isActive
+        self.accentColor = color
+        self.nameLbl = NSTextField(labelWithString: model.displayName)
+        let rightStr = "\(HudFormat.tokens(model.totalTokens)) · \(String(format: "%.1f", model.sharePct))% · \(model.calls)次 · 缓存\(String(format: "%.0f", model.cacheHitRate))%"
+        self.rightLbl = NSTextField(labelWithString: rightStr)
+        super.init(frame: .zero)
+
+        wantsLayer = true
+        layer?.cornerRadius = 6
+        layer?.masksToBounds = true
+        layer?.borderWidth = isActive ? 1 : 0
+        alphaValue = isDimmed ? 0.42 : 1.0
+
+        let dot = NSView()
+        dot.wantsLayer = true
+        dot.layer?.cornerRadius = 3.5
+        dot.layer?.backgroundColor = color.cgColor
+        dot.translatesAutoresizingMaskIntoConstraints = false
+
+        nameLbl.font = NSFont.systemFont(ofSize: 11, weight: isActive ? .bold : .semibold)
+        nameLbl.textColor = initialPalette.foreground
+        nameLbl.lineBreakMode = .byTruncatingTail
+        nameLbl.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        rightLbl.font = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
+        rightLbl.textColor = initialPalette.secondaryForeground
+        rightLbl.alignment = .right
+        rightLbl.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let row = NSStackView(views: [dot, nameLbl, NSView(), rightLbl])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = 6
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 24),
+            dot.widthAnchor.constraint(equalToConstant: 7),
+            dot.heightAnchor.constraint(equalToConstant: 7),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            row.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+
+        applyChrome(palette: initialPalette)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func setLinkState(isActive: Bool, isDimmed: Bool) {
+        self.isActive = isActive
+        alphaValue = isDimmed ? 0.42 : 1.0
+        nameLbl.font = NSFont.systemFont(ofSize: 11, weight: isActive ? .bold : .semibold)
+        layer?.borderWidth = isActive ? 1 : 0
+        applyChrome(palette: ThemePalette.forAppearance(effectiveAppearance))
+    }
+
+    private func applyChrome(palette: ThemePalette) {
+        nameLbl.textColor = palette.foreground
+        rightLbl.textColor = palette.secondaryForeground
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            if isActive {
+                layer?.backgroundColor = accentColor.withAlphaComponent(0.14).cgColor
+                layer?.borderColor = accentColor.withAlphaComponent(0.65).cgColor
+            } else {
+                layer?.backgroundColor = NSColor.clear.cgColor
+                layer?.borderColor = NSColor.clear.cgColor
+            }
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyChrome(palette: ThemePalette.forAppearance(effectiveAppearance))
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let ta = trackingArea { removeTrackingArea(ta) }
+        let ta = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil)
+        addTrackingArea(ta)
+        trackingArea = ta
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        onHoverChange(true)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        onHoverChange(false)
     }
 }
 
@@ -183,7 +559,7 @@ final class StatsDrawerPanel: NSPanel {
     private let settingsBtn = IconCircleButton(symbolName: "gearshape", fallbackTitle: "⚙", tooltip: "配置悬浮面板")
     private let headerRefreshBtn = IconCircleButton(symbolName: "arrow.clockwise", fallbackTitle: "↻", tooltip: "立即刷新")
     private let closeBtn = IconCircleButton(symbolName: "xmark", fallbackTitle: "×", tooltip: "关闭")
-    private let segmented = NSSegmentedControl(labels: ["近 1 天", "近 7 天", "近 30 天"], trackingMode: .selectOne, target: nil, action: nil)
+    private let segmented = NSSegmentedControl(labels: ["近 1 天", "近 7 天", "近 14 天", "近 30 天"], trackingMode: .selectOne, target: nil, action: nil)
 
     // KPI tiles
     private let kpiTotalValue = NSTextField(labelWithString: "--")
@@ -200,11 +576,16 @@ final class StatsDrawerPanel: NSPanel {
     private let quotaStack = NSStackView()
 
     // Chart card
+    private let chartTitleLabel = NSTextField(labelWithString: "Token 趋势")
     private let chartView = TrendChartView(frame: .zero)
 
     // Models card
     private let modelsCountLabel = NSTextField(labelWithString: "0 个模型")
+    private let modelChartView = ModelTimelineChartView(frame: .zero)
     private let modelsStack = NSStackView()
+    private var hoveredModelId: String? = nil
+    private var legendRows: [(modelId: String, displayName: String, view: ModelLegendRowView)] = []
+    private var latestPayload: HudPayload? = nil
 
     // Session card
     private let sessionHealthPill = StatusPillView()
@@ -241,13 +622,15 @@ final class StatsDrawerPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
+        minSize = NSSize(width: 400, height: 420)
+        maxSize = NSSize(width: 400, height: 1200)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
         container.wantsLayer = true
         container.layer?.cornerRadius = 14
         container.layer?.masksToBounds = true
         container.layer?.borderWidth = 1
-        container.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.35).cgColor
+        container.layer?.borderColor = ThemeResolver.panelBorderColor(for: container.effectiveAppearance)
         contentView = container
 
         backdrop.translatesAutoresizingMaskIntoConstraints = false
@@ -260,10 +643,42 @@ final class StatsDrawerPanel: NSPanel {
         ])
 
         setupLayout()
+        applyPaletteColors()
     }
 
     func applyBackgroundOpacity(_ pct: Int) {
         backdrop.applyOpacityPercent(pct)
+        ThemeResolver.applyCardOpacity(pct, in: container)
+    }
+
+    func applyAppearance(_ newAppearance: NSAppearance?) {
+        appearance = newAppearance
+        container.effectiveAppearance.performAsCurrentDrawingAppearance {
+            container.layer?.borderColor = ThemeResolver.panelBorderColor(for: container.effectiveAppearance)
+        }
+        applyPaletteColors()
+        if let payload = latestPayload {
+            rebuildModelsSection(payload: payload)
+        }
+        ThemeResolver.markSubtreeNeedsDisplay(container)
+        invalidateShadow()
+    }
+
+    private func applyPaletteColors() {
+        let palette = ThemePalette.forAppearance(container.effectiveAppearance)
+        subtitleLabel.textColor = palette.secondaryForeground
+        kpiTotalValue.textColor = palette.foreground
+        kpiTotalSub.textColor = palette.tertiaryForeground
+        kpiCacheValue.textColor = palette.foreground
+        kpiCacheSub.textColor = palette.tertiaryForeground
+        kpiCallsValue.textColor = palette.foreground
+        kpiCallsSub.textColor = palette.tertiaryForeground
+        kpiToolsValue.textColor = palette.foreground
+        kpiToolsSub.textColor = palette.tertiaryForeground
+        modelsCountLabel.textColor = palette.tertiaryForeground
+        sessionTitleLabel.textColor = palette.foreground
+        sessionMetaLeft.textColor = palette.secondaryForeground
+        sessionMetaRight.textColor = palette.tertiaryForeground
     }
 
     private func makeKpiTile(title: String, accent: NSColor, valueLabel: NSTextField, subLabel: NSTextField) -> DashboardCardView {
@@ -380,9 +795,7 @@ final class StatsDrawerPanel: NSPanel {
         headerStack.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(headerStack)
 
-        let topDiv = NSView()
-        topDiv.wantsLayer = true
-        topDiv.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.28).cgColor
+        let topDiv = HairlineDividerView()
         topDiv.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(topDiv)
 
@@ -439,8 +852,9 @@ final class StatsDrawerPanel: NSPanel {
 
         // Card 3: Interactive Trend Chart
         let chartCard = DashboardCardView(cornerRadius: 10)
-        let chartTitle = NSTextField(labelWithString: "Token 趋势")
-        chartTitle.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        chartTitleLabel.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        chartTitleLabel.lineBreakMode = .byTruncatingTail
+        chartTitleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let legendRow = NSStackView(views: [
             makeLegendDot(title: "缓存", color: NSColor(calibratedRed: 0.231, green: 0.510, blue: 0.965, alpha: 1.0)),
             makeLegendDot(title: "新增", color: NSColor(calibratedRed: 0.078, green: 0.722, blue: 0.651, alpha: 1.0)),
@@ -448,7 +862,8 @@ final class StatsDrawerPanel: NSPanel {
         ])
         legendRow.orientation = .horizontal
         legendRow.spacing = 8
-        let chartHeader = NSStackView(views: [chartTitle, NSView(), legendRow])
+        legendRow.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let chartHeader = NSStackView(views: [chartTitleLabel, NSView(), legendRow])
         chartHeader.orientation = .horizontal
         chartHeader.alignment = .centerY
 
@@ -461,21 +876,27 @@ final class StatsDrawerPanel: NSPanel {
         chartCardStack.translatesAutoresizingMaskIntoConstraints = false
         chartCard.addSubview(chartCardStack)
 
-        // Card 4: Model Breakdown
+        // Card 4: Model Breakdown (Timeline + Clickable Filter Legend)
         let modelsCard = DashboardCardView(cornerRadius: 10)
-        let modelsTitle = NSTextField(labelWithString: "模型用量分布")
+        let modelsTitle = NSTextField(labelWithString: "模型用量分布（按时间）")
         modelsTitle.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        modelsTitle.setContentCompressionResistancePriority(.required, for: .horizontal)
         modelsCountLabel.font = NSFont.systemFont(ofSize: 10.5, weight: .medium)
         modelsCountLabel.textColor = .tertiaryLabelColor
+        modelsCountLabel.lineBreakMode = .byTruncatingTail
+        modelsCountLabel.alignment = .right
+        modelsCountLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let modelsHeader = NSStackView(views: [modelsTitle, NSView(), modelsCountLabel])
         modelsHeader.orientation = .horizontal
         modelsHeader.alignment = .centerY
 
+        modelChartView.heightAnchor.constraint(equalToConstant: 146).isActive = true
+
         modelsStack.orientation = .vertical
         modelsStack.alignment = .leading
-        modelsStack.spacing = 8
+        modelsStack.spacing = 4
 
-        let modelsCardStack = NSStackView(views: [modelsHeader, modelsStack])
+        let modelsCardStack = NSStackView(views: [modelsHeader, modelChartView, modelsStack])
         modelsCardStack.orientation = .vertical
         modelsCardStack.alignment = .leading
         modelsCardStack.spacing = 8
@@ -519,9 +940,7 @@ final class StatsDrawerPanel: NSPanel {
         docView.addSubview(bodyStack)
 
         // 3. Fixed Footer
-        let botDiv = NSView()
-        botDiv.wantsLayer = true
-        botDiv.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.28).cgColor
+        let botDiv = HairlineDividerView()
         botDiv.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(botDiv)
 
@@ -610,6 +1029,7 @@ final class StatsDrawerPanel: NSPanel {
             modelsCardStack.leadingAnchor.constraint(equalTo: modelsCard.leadingAnchor, constant: 12),
             modelsCardStack.trailingAnchor.constraint(equalTo: modelsCard.trailingAnchor, constant: -12),
             modelsHeader.widthAnchor.constraint(equalTo: modelsCardStack.widthAnchor),
+            modelChartView.widthAnchor.constraint(equalTo: modelsCardStack.widthAnchor),
             modelsStack.widthAnchor.constraint(equalTo: modelsCardStack.widthAnchor),
 
             sessionCardStack.topAnchor.constraint(equalTo: sessionCard.topAnchor, constant: 11),
@@ -649,8 +1069,8 @@ final class StatsDrawerPanel: NSPanel {
     @objc private func handleOpenSettings() { onOpenSettings?() }
 
     @objc private func handleRangeChanged() {
-        let map = ["1d", "7d", "30d"]
-        let idx = max(0, min(2, segmented.selectedSegment))
+        let map = ["1d", "7d", "14d", "30d"]
+        let idx = max(0, min(3, segmented.selectedSegment))
         onRangeChange?(map[idx])
     }
 
@@ -698,11 +1118,84 @@ final class StatsDrawerPanel: NSPanel {
         return wrap
     }
 
+    private func applyModelHoverLink(_ modelId: String?) {
+        hoveredModelId = modelId
+        chartView.selectedModelId = modelId
+        modelChartView.selectedModelId = modelId
+
+        if let id = modelId, let matched = legendRows.first(where: { $0.modelId == id }) {
+            chartTitleLabel.stringValue = "Token 趋势 · \(matched.displayName)"
+            modelsCountLabel.stringValue = "联动预览: \(matched.displayName)"
+        } else {
+            chartTitleLabel.stringValue = "Token 趋势"
+            modelsCountLabel.stringValue = legendRows.isEmpty ? "0 个模型" : "\(legendRows.count) 个模型 · 悬停联动"
+        }
+
+        for item in legendRows {
+            let isAct = (modelId == item.modelId)
+            let isDim = (modelId != nil && !isAct)
+            item.view.setLinkState(isActive: isAct, isDimmed: isDim)
+        }
+    }
+
+    private func rebuildModelsSection(payload: HudPayload) {
+        let models = payload.rangeStats.models
+        if let sel = hoveredModelId, !models.contains(where: { $0.modelId == sel }) {
+            hoveredModelId = nil
+        }
+
+        modelChartView.models = models
+        modelChartView.buckets = payload.rangeStats.trend
+        chartView.selectedModelId = hoveredModelId
+        modelChartView.selectedModelId = hoveredModelId
+
+        legendRows.removeAll()
+        modelsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if models.isEmpty {
+            chartTitleLabel.stringValue = "Token 趋势"
+            modelsCountLabel.stringValue = "0 个模型"
+            let empty = NSTextField(labelWithString: "暂无模型调用记录")
+            empty.font = NSFont.systemFont(ofSize: 11)
+            empty.textColor = ThemePalette.forAppearance(container.effectiveAppearance).tertiaryForeground
+            modelsStack.addArrangedSubview(empty)
+            return
+        }
+
+        let currentPalette = ThemePalette.forAppearance(container.effectiveAppearance)
+        let modelPalette = modelPaletteColors(accent: currentPalette.accent)
+        for (idx, m) in models.prefix(6).enumerated() {
+            let color = modelPalette[idx % modelPalette.count]
+            let isAct = (hoveredModelId == m.modelId)
+            let isDimmed = (hoveredModelId != nil && !isAct)
+            let row = ModelLegendRowView(
+                model: m,
+                color: color,
+                initialPalette: currentPalette,
+                isActive: isAct,
+                isDimmed: isDimmed
+            ) { [weak self] entered in
+                guard let self = self else { return }
+                if entered {
+                    self.applyModelHoverLink(m.modelId)
+                } else if self.hoveredModelId == m.modelId {
+                    self.applyModelHoverLink(nil)
+                }
+            }
+            legendRows.append((modelId: m.modelId, displayName: m.displayName, view: row))
+            modelsStack.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: modelsStack.widthAnchor).isActive = true
+        }
+
+        applyModelHoverLink(hoveredModelId)
+    }
+
     func update(payload: HudPayload) {
+        latestPayload = payload
         applyBackgroundOpacity(payload.layout.panelBgOpacity ?? 85)
         switch payload.rangeStats.range {
         case "7d": segmented.selectedSegment = 1
-        case "30d": segmented.selectedSegment = 2
+        case "14d": segmented.selectedSegment = 2
+        case "30d": segmented.selectedSegment = 3
         default: segmented.selectedSegment = 0
         }
 
@@ -764,64 +1257,8 @@ final class StatsDrawerPanel: NSPanel {
         // 3. Trend Chart
         chartView.buckets = payload.rangeStats.trend
 
-        // 4. Models Breakdown
-        modelsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        modelsCountLabel.stringValue = "\(payload.rangeStats.models.count) 个模型"
-        if payload.rangeStats.models.isEmpty {
-            let empty = NSTextField(labelWithString: "暂无模型调用记录")
-            empty.font = NSFont.systemFont(ofSize: 11)
-            empty.textColor = .tertiaryLabelColor
-            modelsStack.addArrangedSubview(empty)
-        } else {
-            let palette: [NSColor] = [.systemBlue, .systemPurple, .systemTeal, .systemOrange, .systemPink, .systemIndigo]
-            for (idx, m) in payload.rangeStats.models.prefix(6).enumerated() {
-                let color = palette[idx % palette.count]
-                let rowWrap = NSStackView()
-                rowWrap.orientation = .vertical
-                rowWrap.alignment = .leading
-                rowWrap.spacing = 4
-
-                let dot = NSView()
-                dot.wantsLayer = true
-                dot.layer?.cornerRadius = 3.5
-                dot.layer?.backgroundColor = color.cgColor
-                dot.translatesAutoresizingMaskIntoConstraints = false
-                dot.widthAnchor.constraint(equalToConstant: 7).isActive = true
-                dot.heightAnchor.constraint(equalToConstant: 7).isActive = true
-
-                let nameLbl = NSTextField(labelWithString: m.displayName)
-                nameLbl.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
-                nameLbl.textColor = .labelColor
-                nameLbl.lineBreakMode = .byTruncatingTail
-
-                let rightLbl = NSTextField(labelWithString: "\(HudFormat.tokens(m.totalTokens)) · \(String(format: "%.1f", m.sharePct))% · \(m.calls)次")
-                rightLbl.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .medium)
-                rightLbl.textColor = .secondaryLabelColor
-                rightLbl.alignment = .right
-
-                let topRow = NSStackView(views: [dot, nameLbl, NSView(), rightLbl])
-                topRow.orientation = .horizontal
-                topRow.alignment = .centerY
-                topRow.spacing = 5
-
-                let bar = MiniProgressBar()
-                bar.fraction = m.sharePct / 100.0
-                bar.barColor = color
-                bar.heightAnchor.constraint(equalToConstant: 4).isActive = true
-
-                let cacheHint = NSTextField(labelWithString: "缓存命中率 \(String(format: "%.1f", m.cacheHitRate))%")
-                cacheHint.font = NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .regular)
-                cacheHint.textColor = .tertiaryLabelColor
-
-                rowWrap.addArrangedSubview(topRow)
-                rowWrap.addArrangedSubview(bar)
-                rowWrap.addArrangedSubview(cacheHint)
-                modelsStack.addArrangedSubview(rowWrap)
-                rowWrap.widthAnchor.constraint(equalTo: modelsStack.widthAnchor).isActive = true
-                topRow.widthAnchor.constraint(equalTo: rowWrap.widthAnchor).isActive = true
-                bar.widthAnchor.constraint(equalTo: rowWrap.widthAnchor).isActive = true
-            }
-        }
+        // 4. Models Breakdown (Timeline + Clickable Filter Legend)
+        rebuildModelsSection(payload: payload)
 
         // 5. Current Session Context
         if let sess = payload.trackedSession {

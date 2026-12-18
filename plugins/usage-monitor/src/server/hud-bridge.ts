@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { AgyQuotaClient, QuotaSnapshot } from "./agy-quota.js";
 import type { LsMetadataClient } from "./ls-client.js";
-import type { HudDisplayConfig, StateStorage, StatsRange } from "./storage.js";
+import type { HudDisplayConfig, PanelThemeMode, StateStorage, StatsRange } from "./storage.js";
 import type { HudPayload, TranscriptStore } from "./transcript-store.js";
 
 export type HudAction = "show" | "hide" | "toggle_drawer" | "reset_positions" | "refresh_quota";
@@ -20,6 +20,7 @@ interface HudInboundMessage {
   autoHideDelaySec?: number;
   hudWidth?: number;
   panelBgOpacity?: number;
+  panelTheme?: PanelThemeMode;
   hudDisplay?: Partial<HudDisplayConfig>;
   refreshQuota?: boolean;
 }
@@ -202,6 +203,7 @@ export class HudBridge {
         ...(typeof msg.autoHideDelaySec === "number" ? { autoHideDelaySec: msg.autoHideDelaySec } : {}),
         ...(typeof msg.hudWidth === "number" ? { hudWidth: msg.hudWidth } : {}),
         ...(typeof msg.panelBgOpacity === "number" ? { panelBgOpacity: msg.panelBgOpacity } : {}),
+        ...(msg.panelTheme ? { panelTheme: msg.panelTheme } : {}),
         ...(msg.hudDisplay && typeof msg.hudDisplay === "object"
           ? { hudDisplay: { ...current.hudDisplay, ...msg.hudDisplay } }
           : {}),

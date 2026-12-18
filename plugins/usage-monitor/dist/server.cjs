@@ -21996,6 +21996,7 @@ var HudBridge = class {
         ...typeof msg.autoHideDelaySec === "number" ? { autoHideDelaySec: msg.autoHideDelaySec } : {},
         ...typeof msg.hudWidth === "number" ? { hudWidth: msg.hudWidth } : {},
         ...typeof msg.panelBgOpacity === "number" ? { panelBgOpacity: msg.panelBgOpacity } : {},
+        ...msg.panelTheme ? { panelTheme: msg.panelTheme } : {},
         ...msg.hudDisplay && typeof msg.hudDisplay === "object" ? { hudDisplay: { ...current.hudDisplay, ...msg.hudDisplay } } : {}
       });
       void this.pushSnapshot(true, false);
@@ -22178,7 +22179,7 @@ var BUILTIN_MODEL_RULES = [
   { pattern: /^gemini-3(?:[.-](.+))?$/i, baseName: "Gemini 3", contextLimit: 1e6, quotaFamily: "gemini" },
   { pattern: /^gemini-2\.5(?:[.-](.+))?$/i, baseName: "Gemini 2.5", contextLimit: 1e6, quotaFamily: "gemini" },
   { pattern: /^gemini-2(?:[.-](.+))?$/i, baseName: "Gemini 2", contextLimit: 1e6, quotaFamily: "gemini" },
-  { pattern: /^claude-(?:opus|sonnet)-(?:5|4-6)(?:[.-].+)?$/i, baseName: "Claude", contextLimit: 1e6, quotaFamily: "claude" },
+  { pattern: /^claude-((?:opus|sonnet)-(?:5|4-6)(?:[.-].+)?)$/i, baseName: "Claude", contextLimit: 1e6, quotaFamily: "claude" },
   { pattern: /^claude-(.+)$/i, baseName: "Claude", contextLimit: 2e5, quotaFamily: "claude" },
   { pattern: /^gpt-5(?:[.-](.+))?$/i, baseName: "GPT-5", contextLimit: 4e5, quotaFamily: "gpt" },
   { pattern: /^o[34](?:[.-](.+))?$/i, baseName: "OpenAI Reasoning", contextLimit: 2e5, quotaFamily: "gpt" },
@@ -22206,6 +22207,31 @@ function formatRuleDisplayName(rule, match, modelId) {
     return formatFallbackDisplayName(modelId);
   }
   return `${rule.baseName} (${formattedSuffix})`;
+}
+var PAREN_EFFORT_RE = /\s*\((?:extra[-_\s]?high|xhigh|minimal|medium|med|high|low|extra|max|tiered|adaptive|thinking)\)\s*$/i;
+var EFFORT_SUFFIX_RE = /(?:[-_:\s]+(?:effort|reasoning|thinking))?[-_:\s]+(?:extra[-_\s]?high|xhigh|minimal|medium|med|high|low|extra|tiered|adaptive|thinking)$/i;
+var MAX_EFFORT_SUFFIX_RE = /^((?:gemini|claude|gpt|o[34])[-_].+?)[-_:\s]+max$/i;
+function normalizeStatsModelId(rawModelId) {
+  const cleaned = (rawModelId || "unknown").trim().toLowerCase();
+  if (!cleaned) return "unknown";
+  let normalized = cleaned;
+  for (let i = 0; i < 6; i += 1) {
+    const prev = normalized;
+    const withoutParen = normalized.replace(PAREN_EFFORT_RE, "").trim();
+    if (withoutParen) {
+      normalized = withoutParen;
+    }
+    const withoutEffort = normalized.replace(EFFORT_SUFFIX_RE, "").trim();
+    if (withoutEffort) {
+      normalized = withoutEffort;
+    }
+    const maxMatch = normalized.match(MAX_EFFORT_SUFFIX_RE);
+    if (maxMatch?.[1]) {
+      normalized = maxMatch[1].trim();
+    }
+    if (normalized === prev) break;
+  }
+  return normalized || cleaned;
 }
 function resolveModelMeta(rawModelId, overrides = {}) {
   const modelId = (rawModelId || "unknown").trim() || "unknown";
@@ -22249,7 +22275,8 @@ var DEFAULT_HUD_DISPLAY = {
   showTodayUsage: true,
   showTodayCache: true
 };
-var VALID_RANGES = /* @__PURE__ */ new Set(["1d", "7d", "30d"]);
+var VALID_RANGES = /* @__PURE__ */ new Set(["1d", "7d", "14d", "30d"]);
+var VALID_THEMES = /* @__PURE__ */ new Set(["light", "dark", "system", "antigravity"]);
 var DEFAULT_HUD_STATE = {
   hudOffsetFromBottomLeft: { x: 12, y: 54 },
   badgeOffsetFromBottomRight: { x: 310, y: 26 },
@@ -22259,6 +22286,7 @@ var DEFAULT_HUD_STATE = {
   autoHideDelaySec: 3,
   hudWidth: 242,
   panelBgOpacity: 85,
+  panelTheme: "antigravity",
   hudDisplay: { ...DEFAULT_HUD_DISPLAY },
   selectedRange: "1d",
   compactThresholdTokens: DEFAULT_COMPACT_THRESHOLD,
@@ -22309,7 +22337,8 @@ function sanitizeHudState(patch, base = DEFAULT_HUD_STATE) {
     autoHideEnabled: typeof input.autoHideEnabled === "boolean" ? input.autoHideEnabled : base.autoHideEnabled,
     autoHideDelaySec: clampNumber(input.autoHideDelaySec, 1, 60, base.autoHideDelaySec),
     hudWidth: clampNumber(input.hudWidth, 196, 280, base.hudWidth),
-    panelBgOpacity: clampNumber(input.panelBgOpacity, 20, 100, base.panelBgOpacity),
+    panelBgOpacity: clampNumber(input.panelBgOpacity, 50, 100, base.panelBgOpacity),
+    panelTheme: typeof input.panelTheme === "string" && VALID_THEMES.has(input.panelTheme) ? input.panelTheme : base.panelTheme,
     hudDisplay: sanitizeHudDisplay(input.hudDisplay, base.hudDisplay),
     selectedRange: typeof input.selectedRange === "string" && VALID_RANGES.has(input.selectedRange) ? input.selectedRange : base.selectedRange,
     compactThresholdTokens: clampNumber(
@@ -22357,6 +22386,7 @@ var StateStorage = class {
       autoHideDelaySec: 3,
       hudWidth: 242,
       panelBgOpacity: 85,
+      panelTheme: "antigravity",
       hudDisplay: { ...DEFAULT_HUD_DISPLAY }
     });
   }
@@ -22682,10 +22712,11 @@ var TranscriptStore = class {
     return "idle";
   }
   aggregatePeriod(entries, range, nowMs) {
+    const days = range === "7d" ? 7 : range === "14d" ? 14 : 30;
     const cutoffMs = range === "1d" ? new Date(new Date(nowMs).setHours(0, 0, 0, 0)).getTime() : (() => {
       const d = new Date(nowMs);
       d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - (range === "7d" ? 6 : 29));
+      d.setDate(d.getDate() - (days - 1));
       return d.getTime();
     })();
     const trendMap = /* @__PURE__ */ new Map();
@@ -22699,11 +22730,11 @@ var TranscriptStore = class {
           cacheReadTokens: 0,
           outputTokens: 0,
           totalTokens: 0,
-          calls: 0
+          calls: 0,
+          byModel: {}
         });
       }
     } else {
-      const days = range === "7d" ? 7 : 30;
       const base = new Date(nowMs);
       base.setHours(0, 0, 0, 0);
       for (let i = days - 1; i >= 0; i -= 1) {
@@ -22717,7 +22748,8 @@ var TranscriptStore = class {
           cacheReadTokens: 0,
           outputTokens: 0,
           totalTokens: 0,
-          calls: 0
+          calls: 0,
+          byModel: {}
         });
       }
     }
@@ -22746,12 +22778,13 @@ var TranscriptStore = class {
         cacheReadTokens += step.cacheReadTokens;
         outputTokens += step.outputTokens;
         toolCalls += step.toolNames.length;
-        const m = modelMap.get(step.model) || { calls: 0, input: 0, cacheRead: 0, output: 0 };
+        const statsModelId = normalizeStatsModelId(step.model);
+        const m = modelMap.get(statsModelId) || { calls: 0, input: 0, cacheRead: 0, output: 0 };
         m.calls += 1;
         m.input += step.inputTokens;
         m.cacheRead += step.cacheReadTokens;
         m.output += step.outputTokens;
-        modelMap.set(step.model, m);
+        modelMap.set(statsModelId, m);
         const bucketKey = range === "1d" ? String(new Date(step.createdAtMs).getHours()).padStart(2, "0") : formatDayKey(step.createdAtMs);
         const bucket = trendMap.get(bucketKey);
         if (bucket) {
@@ -22760,6 +22793,19 @@ var TranscriptStore = class {
           bucket.outputTokens += step.outputTokens;
           bucket.totalTokens += step.inputTokens + step.outputTokens;
           bucket.calls += 1;
+          const mb = bucket.byModel[statsModelId] || {
+            uncachedInputTokens: 0,
+            cacheReadTokens: 0,
+            outputTokens: 0,
+            totalTokens: 0,
+            calls: 0
+          };
+          mb.uncachedInputTokens += step.uncachedInputTokens;
+          mb.cacheReadTokens += step.cacheReadTokens;
+          mb.outputTokens += step.outputTokens;
+          mb.totalTokens += step.inputTokens + step.outputTokens;
+          mb.calls += 1;
+          bucket.byModel[statsModelId] = mb;
         }
       }
     }
@@ -22913,16 +22959,16 @@ async function main() {
   );
   const server = new McpServer({
     name: "usage-monitor",
-    version: "1.0.0"
+    version: "1.1.0"
   });
   server.registerTool(
     "usage_hud_control",
     {
       title: "\u63A7\u5236 Usage Monitor \u60AC\u6D6E\u9762\u677F",
-      description: "\u67E5\u770B\u6216\u63A7\u5236 macOS \u539F\u751F Usage Monitor \u60AC\u6D6E\u9762\u677F\uFF08\u663E\u9690\u3001\u5C55\u5F00\u53F3\u4FA7 1\u5929/7\u5929/30\u5929\u7EDF\u8BA1\u62BD\u5C49\u3001\u91CD\u7F6E\u4F4D\u7F6E\u3001\u5237\u65B0\u5B98\u65B9\u914D\u989D\uFF09\u3002",
+      description: "\u67E5\u770B\u6216\u63A7\u5236 macOS \u539F\u751F Usage Monitor \u60AC\u6D6E\u9762\u677F\uFF08\u663E\u9690\u3001\u5C55\u5F00\u53F3\u4FA7 1\u5929/7\u5929/14\u5929/30\u5929\u7EDF\u8BA1\u62BD\u5C49\u3001\u91CD\u7F6E\u4F4D\u7F6E\u3001\u5237\u65B0\u5B98\u65B9\u914D\u989D\uFF09\u3002",
       inputSchema: {
         action: external_exports.enum(["status", "show", "hide", "toggle_drawer", "reset_positions", "refresh_quota"]).default("status").describe("\u64CD\u4F5C\u7C7B\u578B"),
-        range: external_exports.enum(["1d", "7d", "30d"]).optional().describe("\u53EF\u9009\uFF1A\u5207\u6362\u7EDF\u8BA1\u5468\u671F\uFF081d / 7d / 30d\uFF09")
+        range: external_exports.enum(["1d", "7d", "14d", "30d"]).optional().describe("\u53EF\u9009\uFF1A\u5207\u6362\u7EDF\u8BA1\u5468\u671F\uFF081d / 7d / 14d / 30d\uFF09")
       }
     },
     async ({ action, range }) => {

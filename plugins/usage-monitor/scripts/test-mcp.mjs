@@ -298,6 +298,7 @@ async function runCoreSuite(serverPath, tmpRoot) {
     assert.equal(resA.layout.autoHideDelaySec, 3);
     assert.equal(resA.layout.hudWidth, 242);
     assert.equal(resA.layout.panelBgOpacity, 85);
+    assert.equal(resA.layout.panelTheme, "antigravity");
     assert.deepEqual(resA.layout.hudDisplay, {
       showContext: true,
       showGeminiQuota: true,
@@ -370,12 +371,137 @@ async function runCoreSuite(serverPath, tmpRoot) {
     assert.equal(switchRes.rangeStats.range, "7d");
     assert.equal(switchRes.rangeStats.summary.plannerCalls, 4);
 
+    const range14d = (await client.request("tools/call", {
+      name: "usage_hud_control",
+      arguments: { action: "status", range: "14d" },
+    })).structuredContent;
+    assert.equal(range14d.rangeStats.range, "14d");
+    assert.equal(range14d.rangeStats.trend.length, 14);
+    assert.equal(range14d.rangeStats.summary.plannerCalls, 4);
+    let sumModelTok = 0;
+    let sumModelCalls = 0;
+    let sumModelUncached = 0;
+    let sumModelCache = 0;
+    let sumModelOut = 0;
+    for (const b of range14d.rangeStats.trend) {
+      assert.ok(b.byModel && typeof b.byModel === "object");
+      for (const m of Object.values(b.byModel)) {
+        sumModelTok += m.totalTokens;
+        sumModelCalls += m.calls;
+        sumModelUncached += m.uncachedInputTokens;
+        sumModelCache += m.cacheReadTokens;
+        sumModelOut += m.outputTokens;
+      }
+    }
+    assert.equal(sumModelTok, range14d.rangeStats.summary.totalTokens);
+    assert.equal(sumModelCalls, range14d.rangeStats.summary.plannerCalls);
+    assert.equal(sumModelUncached, range14d.rangeStats.summary.uncachedInputTokens);
+    assert.equal(sumModelCache, range14d.rangeStats.summary.cacheReadTokens);
+    assert.equal(sumModelOut, range14d.rangeStats.summary.outputTokens);
+
     const range30d = (await client.request("tools/call", {
       name: "usage_hud_control",
       arguments: { action: "status", range: "30d" },
     })).structuredContent;
     assert.equal(range30d.rangeStats.summary.plannerCalls, 5);
     assert.equal(range30d.rangeStats.models.length, 4);
+    const neonBefore = range30d.rangeStats.models.find((m) => m.modelId === "gemini-4-neon");
+    assert.ok(neonBefore, "gemini-4-neon-high should normalize to gemini-4-neon");
+    assert.equal(neonBefore.displayName, "Gemini 4 Neon");
+    assert.ok(
+      range30d.rangeStats.trend.some((b) => Boolean(b.byModel?.["gemini-4-neon"])),
+      "trend byModel should use normalized key gemini-4-neon",
+    );
+
+    // Verify thinking-effort variants merge into unified base models
+    writeTranscript(brainDir, "eeee1111-2222-3333-4444-555555555555", [
+      {
+        step_index: 0,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: fiveDaysAgoIso,
+        model: "gemini-4-neon-medium",
+        input_tokens: 10000,
+        cache_read_tokens: 5000,
+        output_tokens: 200,
+        tool_calls: [],
+      },
+      {
+        step_index: 1,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: fiveDaysAgoIso,
+        model: "claude-opus-5-5-medium",
+        input_tokens: 8000,
+        cache_read_tokens: 2000,
+        output_tokens: 100,
+        tool_calls: [],
+      },
+      {
+        step_index: 2,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: fiveDaysAgoIso,
+        model: "claude-opus-5-5-high",
+        input_tokens: 12000,
+        cache_read_tokens: 4000,
+        output_tokens: 300,
+        tool_calls: [],
+      },
+      {
+        step_index: 3,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: fiveDaysAgoIso,
+        model: "gemini-4-hydrogen-tiered",
+        input_tokens: 10000,
+        cache_read_tokens: 2000,
+        output_tokens: 200,
+        tool_calls: [],
+      },
+      {
+        step_index: 4,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: fiveDaysAgoIso,
+        model: "gemini-4-hydrogen-tiered-medium",
+        input_tokens: 20000,
+        cache_read_tokens: 5000,
+        output_tokens: 500,
+        tool_calls: [],
+      },
+    ]);
+
+    const merged30d = (await client.request("tools/call", {
+      name: "usage_hud_control",
+      arguments: { action: "status", range: "30d" },
+    })).structuredContent;
+    const neonMerged = merged30d.rangeStats.models.find((m) => m.modelId === "gemini-4-neon");
+    assert.ok(neonMerged);
+    assert.equal(neonMerged.calls, 2);
+    assert.equal(neonMerged.totalTokens, 76000 + 15200);
+    const neonBucketTokens = merged30d.rangeStats.trend.reduce(
+      (acc, b) => acc + (b.byModel?.["gemini-4-neon"]?.totalTokens ?? 0),
+      0,
+    );
+    assert.equal(neonBucketTokens, neonMerged.totalTokens);
+
+    const claudeOpusMerged = merged30d.rangeStats.models.find((m) => m.modelId === "claude-opus-5-5");
+    assert.ok(claudeOpusMerged);
+    assert.equal(claudeOpusMerged.displayName, "Claude Opus 5 5");
+    assert.equal(claudeOpusMerged.calls, 2);
+    assert.equal(claudeOpusMerged.totalTokens, 10100 + 16300);
+
+    const hydrogenMerged = merged30d.rangeStats.models.find((m) => m.modelId === "gemini-4-hydrogen");
+    assert.ok(hydrogenMerged);
+    assert.equal(hydrogenMerged.displayName, "Gemini 4 Hydrogen");
+    assert.equal(hydrogenMerged.calls, 3);
+    assert.equal(hydrogenMerged.totalTokens, 20300 + 12200 + 25500);
+
+    assert.ok(
+      !merged30d.rangeStats.models.some((m) => /-(high|medium|tiered)$/i.test(m.modelId)),
+      "effort and tiered suffixes must not appear in aggregated modelIds",
+    );
   } finally {
     await client.close();
   }

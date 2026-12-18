@@ -49,6 +49,7 @@ struct HudLayoutState: Codable {
     var autoHideDelaySec: Int?
     var hudWidth: Int?
     var panelBgOpacity: Int?
+    var panelTheme: String?
     var hudDisplay: HudDisplayConfig?
     var selectedRange: String
     var compactThresholdTokens: Int
@@ -92,6 +93,14 @@ struct PeriodSummary: Codable {
     let activeSessions: Int
 }
 
+struct ModelBucketUsage: Codable {
+    let uncachedInputTokens: Int?
+    let cacheReadTokens: Int?
+    let outputTokens: Int?
+    let totalTokens: Int
+    let calls: Int
+}
+
 struct TrendBucket: Codable {
     let key: String
     let label: String
@@ -100,6 +109,7 @@ struct TrendBucket: Codable {
     let outputTokens: Int
     let totalTokens: Int
     let calls: Int
+    let byModel: [String: ModelBucketUsage]?
 }
 
 struct ModelRow: Codable {

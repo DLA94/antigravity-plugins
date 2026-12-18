@@ -2,7 +2,8 @@ import AppKit
 import Foundation
 
 final class HudSettingsPanel: NSPanel {
-    private let container = NSVisualEffectView(frame: .zero)
+    private let container = NSView(frame: .zero)
+    private let backdrop = HudBackdropView(frame: .zero)
     private let closeBtn = IconCircleButton(symbolName: "xmark", fallbackTitle: "×", tooltip: "关闭配置")
 
     private let cbContext = NSButton(checkboxWithTitle: "当前会话上下文", target: nil, action: nil)
@@ -16,21 +17,24 @@ final class HudSettingsPanel: NSPanel {
 
     private let cbAutoHide = NSButton(checkboxWithTitle: "鼠标移开自动隐藏", target: nil, action: nil)
     private let delaySegmented = NSSegmentedControl(labels: ["3秒", "5秒", "10秒", "30秒"], trackingMode: .selectOne, target: nil, action: nil)
+    private let themePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let widthValueLabel = NSTextField(labelWithString: "242 px")
     private let widthSlider = NSSlider(value: 242, minValue: 200, maxValue: 280, target: nil, action: nil)
     private let opacityValueLabel = NSTextField(labelWithString: "85%")
-    private let opacitySlider = NSSlider(value: 85, minValue: 20, maxValue: 100, target: nil, action: nil)
+    private let opacitySlider = NSSlider(value: 85, minValue: 50, maxValue: 100, target: nil, action: nil)
 
     private let resetBtn = NSButton(title: "恢复默认", target: nil, action: nil)
     private let doneBtn = NSButton(title: "完成", target: nil, action: nil)
 
     private let delayOptions = [3, 5, 10, 30]
+    private let themeValues = ["light", "dark", "system", "antigravity"]
+    private let themeTitles = ["白色", "黑色", "跟随系统", "与 Antigravity 一致"]
     private var sliderPersistTimer: Timer?
 
     private(set) var isSettingsOpen = false
     private(set) var isInteracting = false
 
-    var onConfigChange: ((HudDisplayConfig, Bool, Int, Int, Int, Bool) -> Void)?
+    var onConfigChange: ((HudDisplayConfig, Bool, Int, Int, Int, String, Bool) -> Void)?
     var onResetDefaults: (() -> Void)?
     var onClose: (() -> Void)?
 
@@ -38,7 +42,7 @@ final class HudSettingsPanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 272, height: 482),
+            contentRect: NSRect(x: 0, y: 0, width: 272, height: 518),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -52,17 +56,54 @@ final class HudSettingsPanel: NSPanel {
         hasShadow = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
-        container.material = .popover
-        container.blendingMode = .behindWindow
-        container.state = .active
         container.wantsLayer = true
         container.layer?.cornerRadius = 12
         container.layer?.masksToBounds = true
         container.layer?.borderWidth = 1
-        container.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.35).cgColor
+        container.layer?.borderColor = ThemeResolver.panelBorderColor(for: container.effectiveAppearance)
         contentView = container
 
+        backdrop.applyOpacityPercent(85)
+        backdrop.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(backdrop)
+        NSLayoutConstraint.activate([
+            backdrop.topAnchor.constraint(equalTo: container.topAnchor),
+            backdrop.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            backdrop.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            backdrop.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+        ])
+
         setupLayout()
+        ThemeResolver.applyCardOpacity(85, in: container)
+        applyPaletteColors()
+    }
+
+    func applyBackgroundOpacity(_ pct: Int) {
+        backdrop.applyOpacityPercent(pct)
+        ThemeResolver.applyCardOpacity(pct, in: container)
+    }
+
+    func applyAppearance(_ newAppearance: NSAppearance?) {
+        appearance = newAppearance
+        container.effectiveAppearance.performAsCurrentDrawingAppearance {
+            container.layer?.borderColor = ThemeResolver.panelBorderColor(for: container.effectiveAppearance)
+        }
+        applyPaletteColors()
+        ThemeResolver.markSubtreeNeedsDisplay(container)
+        invalidateShadow()
+    }
+
+    private func applyPaletteColors() {
+        let palette = ThemePalette.forAppearance(container.effectiveAppearance)
+        widthValueLabel.textColor = palette.foreground
+        opacityValueLabel.textColor = palette.foreground
+        if #available(macOS 10.14, *) {
+            doneBtn.bezelColor = palette.accent
+        }
+        if #available(macOS 11.0, *) {
+            widthSlider.trackFillColor = palette.accent
+            opacitySlider.trackFillColor = palette.accent
+        }
     }
 
     private func setupLayout() {
@@ -126,6 +167,22 @@ final class HudSettingsPanel: NSPanel {
         delayRow.orientation = .horizontal
         delayRow.alignment = .centerY
 
+        let themeTitle = NSTextField(labelWithString: "外观主题")
+        themeTitle.font = NSFont.systemFont(ofSize: 11)
+        themeTitle.textColor = .secondaryLabelColor
+
+        themePopup.removeAllItems()
+        themePopup.addItems(withTitles: themeTitles)
+        themePopup.controlSize = .small
+        themePopup.font = NSFont.systemFont(ofSize: 11)
+        themePopup.target = self
+        themePopup.action = #selector(handleThemeChanged)
+        themePopup.selectItem(at: 3)
+
+        let themeRow = NSStackView(views: [themeTitle, NSView(), themePopup])
+        themeRow.orientation = .horizontal
+        themeRow.alignment = .centerY
+
         let widthTitle = NSTextField(labelWithString: "面板宽度")
         widthTitle.font = NSFont.systemFont(ofSize: 11)
         widthTitle.textColor = .secondaryLabelColor
@@ -160,6 +217,7 @@ final class HudSettingsPanel: NSPanel {
         let behaviorStack = NSStackView(views: [
             cbAutoHide,
             delayRow,
+            themeRow,
             widthHeaderRow,
             widthSlider,
             opacityHeaderRow,
@@ -176,6 +234,7 @@ final class HudSettingsPanel: NSPanel {
             behaviorStack.leadingAnchor.constraint(equalTo: behaviorCard.leadingAnchor, constant: 10),
             behaviorStack.trailingAnchor.constraint(equalTo: behaviorCard.trailingAnchor, constant: -10),
             delayRow.widthAnchor.constraint(equalTo: behaviorStack.widthAnchor),
+            themeRow.widthAnchor.constraint(equalTo: behaviorStack.widthAnchor),
             widthHeaderRow.widthAnchor.constraint(equalTo: behaviorStack.widthAnchor),
             widthSlider.widthAnchor.constraint(equalTo: behaviorStack.widthAnchor),
             opacityHeaderRow.widthAnchor.constraint(equalTo: behaviorStack.widthAnchor),
@@ -239,7 +298,7 @@ final class HudSettingsPanel: NSPanel {
         super.keyDown(with: event)
     }
 
-    func update(display: HudDisplayConfig, autoHideEnabled: Bool, delaySec: Int, hudWidth: Int, bgOpacity: Int) {
+    func update(display: HudDisplayConfig, autoHideEnabled: Bool, delaySec: Int, hudWidth: Int, bgOpacity: Int, panelTheme: String) {
         guard !isInteracting else { return }
         cbContext.state = display.showContext ? .on : .off
         cbGemini.state = display.showGeminiQuota ? .on : .off
@@ -264,9 +323,15 @@ final class HudSettingsPanel: NSPanel {
         widthSlider.integerValue = clampedW
         widthValueLabel.stringValue = "\(clampedW) px"
 
-        let clampedOpacity = max(20, min(100, bgOpacity))
+        let clampedOpacity = max(50, min(100, bgOpacity))
         opacitySlider.integerValue = clampedOpacity
         opacityValueLabel.stringValue = "\(clampedOpacity)%"
+
+        if let themeIdx = themeValues.firstIndex(of: panelTheme) {
+            themePopup.selectItem(at: themeIdx)
+        } else {
+            themePopup.selectItem(at: 3)
+        }
     }
 
     private func currentDisplayConfig() -> HudDisplayConfig {
@@ -287,14 +352,19 @@ final class HudSettingsPanel: NSPanel {
         return delayOptions[idx]
     }
 
+    private func currentThemeValue() -> String {
+        let idx = max(0, min(themeValues.count - 1, themePopup.indexOfSelectedItem))
+        return themeValues[idx]
+    }
+
     private func emitCurrentConfig(persist: Bool) {
         let autoHide = cbAutoHide.state == .on
         delaySegmented.isEnabled = autoHide
         let w = max(200, min(280, widthSlider.integerValue))
         widthValueLabel.stringValue = "\(w) px"
-        let opacity = max(20, min(100, opacitySlider.integerValue))
+        let opacity = max(50, min(100, opacitySlider.integerValue))
         opacityValueLabel.stringValue = "\(opacity)%"
-        onConfigChange?(currentDisplayConfig(), autoHide, currentDelaySec(), w, opacity, persist)
+        onConfigChange?(currentDisplayConfig(), autoHide, currentDelaySec(), w, opacity, currentThemeValue(), persist)
     }
 
     @objc private func handleCheckboxChanged() {
@@ -302,6 +372,10 @@ final class HudSettingsPanel: NSPanel {
     }
 
     @objc private func handleDelayChanged() {
+        emitCurrentConfig(persist: true)
+    }
+
+    @objc private func handleThemeChanged() {
         emitCurrentConfig(persist: true)
     }
 
@@ -330,7 +404,7 @@ final class HudSettingsPanel: NSPanel {
 
     func show(anchorHudFrame: NSRect?, agyFrame: NSRect) {
         let width: CGFloat = 272
-        let height: CGFloat = 482
+        let height: CGFloat = 518
         let screenFrame = (NSScreen.screens.first { $0.frame.intersects(agyFrame) } ?? NSScreen.main)?.visibleFrame
             ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
 

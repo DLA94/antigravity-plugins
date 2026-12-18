@@ -13,7 +13,7 @@
 
 [简体中文](./README.md) | English | [← Back to Antigravity Plugins](../../README.en.md)
 
-[Screenshots](#-screenshots) • [Highlights](#-highlights) • [Configuration](#-configuration-reference) • [Installation](#-installation) • [FAQ](#-faq)
+[Screenshots](#-screenshots) • [Highlights](#-highlights) • [Configuration](#-configuration-reference) • [Installation](#-installation) • [FAQ](#-faq) • [Changelog](./CHANGELOG.en.md)
 
 </div>
 
@@ -21,22 +21,46 @@
 
 ## 🖼 Screenshots
 
-<div align="center">
-  <img src="./assets/preview-overview.png" alt="Usage Monitor Overview" width="900" />
-  <p><sub>Overview: Bottom-left floating HUD inside Antigravity's left sidebar, adjacent 1d/7d/30d Stats Dashboard, and popup Settings Panel</sub></p>
-</div>
+### ☀️ Light Mode
 
 <table>
   <tr>
-    <td align="center" width="52%">
-      <img src="./assets/preview-hud-settings.png" alt="Floating HUD and Settings Panel" width="100%" />
+    <td align="center" valign="top" width="28%">
+      <img src="./assets/preview-light-hud.png" alt="Light Mode - Floating HUD" width="100%" />
       <br />
-      <sub><b>Floating HUD + Popup Settings (⚙)</b><br />8 display toggles, auto-hide delay, HUD width, and shared background opacity</sub>
+      <sub><b>Floating HUD</b><br />Active model, context bar, Gemini/Claude quotas & daily totals</sub>
     </td>
-    <td align="center" width="48%">
-      <img src="./assets/preview-stats-dashboard.png" alt="Usage Stats Dashboard" width="100%" />
+    <td align="center" valign="top" width="39%">
+      <img src="./assets/preview-light-stats.jpg" alt="Light Mode - Usage Stats Dashboard" width="100%" />
       <br />
-      <sub><b>1d / 7d / 30d Usage Stats Dashboard</b><br />2×2 KPI tiles, official quotas, interactive trend chart, and model breakdown</sub>
+      <sub><b>Usage Stats Dashboard</b><br />1d / 7d / 14d / 30d KPIs, official quotas & interactive trend chart</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="./assets/preview-light-settings.jpg" alt="Light Mode - Popup Settings" width="100%" />
+      <br />
+      <sub><b>Popup Settings (⚙)</b><br />8 toggles, theme mode, auto-hide delay, width & opacity</sub>
+    </td>
+  </tr>
+</table>
+
+### 🌙 Dark Mode
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="28%">
+      <img src="./assets/preview-dark-hud.png" alt="Dark Mode - Floating HUD" width="100%" />
+      <br />
+      <sub><b>Floating HUD</b><br />Matches Antigravity official dark palette (#070708)</sub>
+    </td>
+    <td align="center" valign="top" width="39%">
+      <img src="./assets/preview-dark-stats.jpg" alt="Dark Mode - Usage Stats Dashboard" width="100%" />
+      <br />
+      <sub><b>Usage Stats Dashboard</b><br />High-contrast flat cards, trend chart & per-model timeline</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="./assets/preview-dark-settings.jpg" alt="Dark Mode - Popup Settings" width="100%" />
+      <br />
+      <sub><b>Popup Settings (⚙)</b><br />Live theme switching & synchronized card opacity</sub>
     </td>
   </tr>
 </table>
@@ -48,7 +72,9 @@
 - **Zero UI Clutter**: Registers zero right-sidebar (`aux_pane` / `global`) entrypoints and adds zero macOS menu-bar icons—automatically appearing and hiding with Antigravity.
 - **Context & Dual-Model Quotas at a Glance**: Anchored inside the left sidebar bottom (`242×258` default), displaying active model, live session context bar with compaction marker, separate **Gemini / Claude** `5h` & `weekly` quotas, and today's tokens & cache hit rate.
 - **Edge Reveal & Synchronized Auto-Hide**: Hover near the screen or window left edge to reveal; leaving all open panels for the configured delay (`3s` default) automatically closes the Stats Dashboard, Settings Panel, and floating HUD together.
-- **Dedicated Popup Settings & Unified Visuals**: Click `⚙` to toggle all 8 HUD display items, adjust hide delay (`3s/5s/10s/30s`), resize width (`200–280 px`), and tune shared background opacity (`20%–100%`) across both panels simultaneously.
+- **Official Solid Themes & Antigravity Sync**: Uses flat sRGB palettes matching Antigravity's official Dark/Light themes, with 4 selectable modes: `Match Antigravity` (default), `Light`, `Dark`, and `System`.
+- **Dedicated Popup Settings & Unified Visuals**: Click `⚙` to toggle all 8 HUD display items, adjust hide delay (`3s/5s/10s/30s`), resize width (`200–280 px`), and tune shared background opacity (`50%–100%`) across the HUD, Dashboard, Settings Panel, and all inner cards simultaneously.
+- **Per-Model Timeline, Hover Cross-Filtering & Base-Model Aggregation**: Supports `1d / 7d / 14d / 30d` ranges; hovering a model legend row cross-filters both the Token Trend and Model Timeline charts in real time; automatically merges thinking-effort (`high`, `medium`, etc.) and `tiered` variants under each base model.
 - **Native Performance & Zero Permissions**: Built with Swift + AppKit and `CGWindowListCopyWindowInfo`, requiring **no Accessibility or Screen Recording permissions**.
 
 ---
@@ -78,8 +104,9 @@ All settings are accessible via the popup `⚙` Settings Panel and persisted to 
 | **Display** | `showTodayCache` | `true` | Show today's cache hit rate & cache-read tokens |
 | **Behavior** | `autoHideEnabled` | `true` | Auto-hide all panels after leaving hover area |
 | **Behavior** | `autoHideDelaySec` | `3s` | Choose `3s`, `5s`, `10s`, or `30s` |
+| **Behavior** | `panelTheme` | `antigravity` | Theme mode: `antigravity`, `light`, `dark`, or `system` |
 | **Behavior** | `hudWidth` | `242 px` | Slider from `200` to `280 px` |
-| **Behavior** | `panelBgOpacity` | `85%` | Slider from `20%` to `100%` (shared by HUD & Dashboard) |
+| **Behavior** | `panelBgOpacity` | `85%` | Slider from `50%` to `100%` (shared across HUD, Dashboard, and all inner cards) |
 
 ---
 

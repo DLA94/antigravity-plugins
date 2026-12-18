@@ -12,7 +12,7 @@
 
 [简体中文](./README.md) | English
 
-[Highlights](#-highlights) • [Plugin Catalog](#-plugin-catalog) • [Changelog](./CHANGELOG.en.md)
+[Highlights](#-highlights) • [Plugin Catalog](#-plugin-catalog)
 
 </div>
 
@@ -30,12 +30,12 @@
 
 | Plugin | Version | Platforms | Description | Docs & Download |
 | :--- | :--- | :--- | :--- | :--- |
-| **[usage-monitor](./plugins/usage-monitor)** | `1.0.0` | `macOS` | Native floating HUD anchored to Antigravity's left sidebar: live session context bar, separate Gemini/Claude `5h` & weekly quotas, edge auto-hide, dedicated popup settings panel (display toggles, width & shared opacity), and adjacent `1d/7d/30d` usage dashboard. | [English](./plugins/usage-monitor/README.en.md) · [中文文档](./plugins/usage-monitor/README.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.0.0) |
-| **[office-opener](./plugins/office-opener)** | `1.0.0` | `macOS` · `Windows` · `Linux` | Renders `.doc`/`.docx`, `.pdf`, `.ppt`/`.pptx`, `.xls`/`.xlsx`, and `.wps` links inline inside Antigravity chat as clickable cards to launch **WPS Office**, **Microsoft Office**, or the system default app. | [English](./plugins/office-opener/README.en.md) · [中文文档](./plugins/office-opener/README.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0) |
+| **[usage-monitor](./plugins/usage-monitor)** | `1.1.0` | `macOS` | Native floating HUD anchored to Antigravity's left sidebar: live session context bar, separate Gemini/Claude `5h` & weekly quotas, official solid themes (Light/Dark/System/Match Antigravity), `50%–100%` synchronized opacity, edge auto-hide, popup settings, and `1d/7d/14d/30d` usage dashboard with per-model timeline, hover cross-filtering, and base-model aggregation. | [English](./plugins/usage-monitor/README.en.md) · [中文文档](./plugins/usage-monitor/README.md) · [Changelog](./plugins/usage-monitor/CHANGELOG.en.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.0) |
+| **[office-opener](./plugins/office-opener)** | `1.0.0` | `macOS` · `Windows` · `Linux` | Renders `.doc`/`.docx`, `.pdf`, `.ppt`/`.pptx`, `.xls`/`.xlsx`, and `.wps` links inline inside Antigravity chat as clickable cards to launch **WPS Office**, **Microsoft Office**, or the system default app. | [English](./plugins/office-opener/README.en.md) · [中文文档](./plugins/office-opener/README.md) · [Changelog](./plugins/office-opener/CHANGELOG.en.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0) |
 
 ---
 
 ## 📄 Changelog & License
 
-- See [CHANGELOG.en.md](./CHANGELOG.en.md) ([更新日志](./CHANGELOG.md)) for full release notes.
+- Per-plugin release notes: [usage-monitor Changelog](./plugins/usage-monitor/CHANGELOG.en.md) ([更新日志](./plugins/usage-monitor/CHANGELOG.md)) · [office-opener Changelog](./plugins/office-opener/CHANGELOG.en.md) ([更新日志](./plugins/office-opener/CHANGELOG.md)).
 - Licensed under the [MIT License](./LICENSE).
