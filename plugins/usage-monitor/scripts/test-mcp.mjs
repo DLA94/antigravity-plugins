@@ -626,11 +626,136 @@ function testReleaseAndInstaller() {
   }
 }
 
+async function runHeliumSuite(serverPath, tmpRoot) {
+  const heliumDir = path.join(tmpRoot, "helium-suite");
+  const brainDir = path.join(heliumDir, "brain");
+  const dataDir = path.join(heliumDir, "data");
+  const mockBinDir = path.join(heliumDir, "bin");
+  fs.mkdirSync(brainDir, { recursive: true });
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.mkdirSync(mockBinDir, { recursive: true });
+
+  const mockAgyOk = createMockAgy(mockBinDir, "ok");
+
+  const now = Date.now();
+  const recentIso = new Date(now - 5_000).toISOString();
+  const olderIso = new Date(now - 600_000).toISOString();
+
+  writeTranscript(brainDir, "he111111-2222-3333-4444-555555555555", [
+    {
+      step_index: 0,
+      type: "USER_INPUT",
+      status: "DONE",
+      created_at: recentIso,
+      content: "Test helium active",
+    },
+    {
+      step_index: 1,
+      type: "PLANNER_RESPONSE",
+      status: "DONE",
+      created_at: recentIso,
+      model: "gemini-helium-high",
+      input_tokens: 165100,
+      cache_read_tokens: 0,
+      output_tokens: 500,
+      tool_calls: [{ name: "read_file" }],
+    },
+  ]);
+
+  writeTranscript(brainDir, "he222222-2222-3333-4444-555555555555", [
+    {
+      step_index: 0,
+      type: "PLANNER_RESPONSE",
+      status: "DONE",
+      created_at: olderIso,
+      model: "gemini-helium-medium",
+      input_tokens: 10000,
+      cache_read_tokens: 5000,
+      output_tokens: 200,
+      tool_calls: [],
+    },
+  ]);
+
+  const client = new StdioMcpClient(process.execPath, [serverPath, `--data-dir=${dataDir}`], {
+    USAGE_MONITOR_DISABLE_HUD: "1",
+    USAGE_MONITOR_BRAIN_DIRS: brainDir,
+    USAGE_MONITOR_DATA_DIR: dataDir,
+    USAGE_MONITOR_AGY_BIN: mockAgyOk,
+    ANTIGRAVITY_LS_ADDRESS: "",
+    ANTIGRAVITY_CSRF_TOKEN: "",
+  });
+
+  try {
+    await client.request("initialize", {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "usage-monitor-helium-test", version: "1.0.0" },
+    });
+    client.notify("notifications/initialized", {});
+
+    const res = (await client.request("tools/call", {
+      name: "usage_hud_control",
+      arguments: { action: "status", range: "1d" },
+    })).structuredContent;
+
+    assert.equal(res.trackedSession.modelId, "gemini-helium-high");
+    assert.equal(res.trackedSession.modelDisplayName, "Gemini Helium (High)");
+    assert.equal(res.trackedSession.contextLimit, 1_000_000);
+    assert.equal(res.trackedSession.isEstimatedLimit, false);
+    assert.equal(res.trackedSession.quotaFamily, "gemini");
+    assert.equal(res.trackedSession.contextPct, 16.5);
+    assert.equal(res.quota.primaryGroup.description, "Gemini Models");
+
+    const heliumMerged = res.rangeStats.models.find((m) => m.modelId === "gemini-helium");
+    assert.ok(heliumMerged, "gemini-helium-high and gemini-helium-medium should merge into gemini-helium");
+    assert.equal(heliumMerged.displayName, "Gemini Helium");
+    assert.equal(heliumMerged.calls, 2);
+    assert.equal(heliumMerged.totalTokens, 165600 + 15200);
+
+    // Future unnumbered Gemini codename should hit generic fallback rule (1M / gemini)
+    writeTranscript(brainDir, "ar111111-2222-3333-4444-555555555555", [
+      {
+        step_index: 0,
+        type: "USER_INPUT",
+        status: "DONE",
+        created_at: new Date().toISOString(),
+        content: "Test generic gemini codename",
+      },
+      {
+        step_index: 1,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: new Date().toISOString(),
+        model: "gemini-argon-high",
+        input_tokens: 120000,
+        cache_read_tokens: 0,
+        output_tokens: 400,
+        tool_calls: [{ name: "read_file" }],
+      },
+    ]);
+
+    const argonRes = (await client.request("tools/call", {
+      name: "usage_hud_control",
+      arguments: { action: "status", range: "1d" },
+    })).structuredContent;
+
+    assert.equal(argonRes.trackedSession.modelId, "gemini-argon-high");
+    assert.equal(argonRes.trackedSession.modelDisplayName, "Gemini Argon High");
+    assert.equal(argonRes.trackedSession.contextLimit, 1_000_000);
+    assert.equal(argonRes.trackedSession.isEstimatedLimit, false);
+    assert.equal(argonRes.trackedSession.quotaFamily, "gemini");
+    assert.equal(argonRes.quota.primaryGroup.description, "Gemini Models");
+  } finally {
+    await client.close();
+  }
+}
+
 async function main() {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "usage-monitor-test-"));
   try {
     const serverPath = fs.existsSync(STAGED_SERVER_CJS) ? STAGED_SERVER_CJS : LOCAL_SERVER_CJS;
     await runCoreSuite(serverPath, tmpRoot);
+    await runHeliumSuite(serverPath, tmpRoot);
     testNativeHudBinary();
     testReleaseAndInstaller();
     console.log("All usage-monitor tests passed (zero sidebar entrypoints, active-only tracking, mock agy quota, native HUD binary).");

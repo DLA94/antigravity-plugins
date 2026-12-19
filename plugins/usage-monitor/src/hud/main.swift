@@ -336,11 +336,11 @@ final class HudController: NSObject {
 
 let args = CommandLine.arguments
 if args.contains("--version") {
-    print("usage-hud 1.1.0")
+    print("usage-hud 1.1.1")
     exit(0)
 }
 if args.contains("--self-test") {
-    print("{\"ok\":true,\"binary\":\"usage-hud\",\"version\":\"1.1.0\"}")
+    print("{\"ok\":true,\"binary\":\"usage-hud\",\"version\":\"1.1.1\"}")
     exit(0)
 }
 

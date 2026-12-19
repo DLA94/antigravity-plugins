@@ -10,8 +10,23 @@ All notable changes to **usage-monitor** are documented in this file. The format
 
 | Tag | Date | Summary |
 | :--- | :--- | :--- |
+| `[v1.1.1]` | `2026-12-19` | Fix Gemini Helium context limit & quota group detection, add generic Gemini fallback rule |
 | `[v1.1.0]` | `2026-12-18` | Official solid themes, 50%–100% unified opacity, 14d range, per-model timeline & hover cross-filtering, base-model aggregation |
 | `[v1.0.0]` | `2026-12-17` | Initial release: macOS native floating HUD, popup settings panel, and adjacent stats dashboard |
+
+---
+
+## [v1.1.1] - 2026-12-19
+
+### 🐛 Fixed
+- **Fix Gemini Helium context limit detection**: Added `/^gemini-(?:4-)?helium(?:-(.+))?$/i` rule so unversioned model ID `gemini-helium-high` no longer falls back to a `200K` limit, `quotaFamily: "other"`, or unparenthesized name `Gemini Helium High`; it now resolves to `Gemini Helium (High)`, `1.00M` context limit, and the `gemini` quota family.
+- **Add Helium quota group keyword**: Included `helium` in `pickPrimaryGroup` Gemini matching inside `agy-quota.ts`.
+
+### ✨ Changed
+- **Add generic Gemini fallback rule**: Added `/^gemini-(.+)$/i` (`1.00M` / `gemini` quota family) after all built-in Gemini rules with clean space-joined display formatting so future unversioned `gemini-<codename>-*` models avoid falling back to `200K`.
+
+### ✅ Tests
+- Added isolated `runHeliumSuite` in `scripts/test-mcp.mjs` covering `gemini-helium-high` active tracking, `gemini-helium-high`/`medium` stats merging, and generic fallback for `gemini-argon-high`.
 
 ---
 
@@ -44,5 +59,6 @@ Initial release of **usage-monitor** inside the `DLA94/antigravity-plugins` mono
 - **Popup Settings Panel (`⚙`)**: Toggles all 8 HUD display items, auto-hide & delay settings, HUD width slider, shared background opacity synchronized identically across HUD and Stats Dashboard, and Reset Defaults with persistence in `state.json`.
 - **Active-Only Session Tracking**: Follows currently running conversations and holds the last tracked session when all conversations are idle.
 
+[v1.1.1]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.1
 [v1.1.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.0
 [v1.0.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.0.0

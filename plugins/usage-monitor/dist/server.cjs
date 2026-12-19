@@ -21669,7 +21669,7 @@ function pickPrimaryGroup(groups, quotaFamily, modelId) {
       if (flash) return flash;
     }
     const pro = groups.find(
-      (g) => matchesKeyword(g, "pro") || matchesKeyword(g, "neon") || matchesKeyword(g, "carbon") || matchesKeyword(g, "gemini")
+      (g) => matchesKeyword(g, "pro") || matchesKeyword(g, "neon") || matchesKeyword(g, "carbon") || matchesKeyword(g, "helium") || matchesKeyword(g, "gemini")
     );
     if (pro) return pro;
   } else if (quotaFamily === "claude") {
@@ -22175,10 +22175,12 @@ var BUILTIN_MODEL_RULES = [
   { pattern: /^gemini-4-neon(?:-(.+))?$/i, baseName: "Gemini 4 Neon", contextLimit: 1e6, quotaFamily: "gemini" },
   { pattern: /^gemini-4-carbon(?:-(.+))?$/i, baseName: "Gemini 4 Carbon", contextLimit: 1e6, quotaFamily: "gemini" },
   { pattern: /^gemini-4-hydrogen(?:-(.+))?$/i, baseName: "Gemini 4 Hydrogen", contextLimit: 1e6, quotaFamily: "gemini" },
+  { pattern: /^gemini-(?:4-)?helium(?:-(.+))?$/i, baseName: "Gemini Helium", contextLimit: 1e6, quotaFamily: "gemini" },
   { pattern: /^gemini-4-(.+)$/i, baseName: "Gemini 4", contextLimit: 1e6, quotaFamily: "gemini" },
   { pattern: /^gemini-3(?:[.-](.+))?$/i, baseName: "Gemini 3", contextLimit: 1e6, quotaFamily: "gemini" },
   { pattern: /^gemini-2\.5(?:[.-](.+))?$/i, baseName: "Gemini 2.5", contextLimit: 1e6, quotaFamily: "gemini" },
   { pattern: /^gemini-2(?:[.-](.+))?$/i, baseName: "Gemini 2", contextLimit: 1e6, quotaFamily: "gemini" },
+  { pattern: /^gemini-(.+)$/i, baseName: "Gemini", contextLimit: 1e6, quotaFamily: "gemini" },
   { pattern: /^claude-((?:opus|sonnet)-(?:5|4-6)(?:[.-].+)?)$/i, baseName: "Claude", contextLimit: 1e6, quotaFamily: "claude" },
   { pattern: /^claude-(.+)$/i, baseName: "Claude", contextLimit: 2e5, quotaFamily: "claude" },
   { pattern: /^gpt-5(?:[.-](.+))?$/i, baseName: "GPT-5", contextLimit: 4e5, quotaFamily: "gpt" },
@@ -22200,7 +22202,7 @@ function formatRuleDisplayName(rule, match, modelId) {
   const suffix = match[1]?.trim();
   if (!suffix) return rule.baseName;
   const formattedSuffix = suffix.split(/[-_]+/).filter(Boolean).map(titleCaseToken).join(" ");
-  if (rule.baseName === "Claude" || rule.baseName === "Gemini 4") {
+  if (rule.baseName === "Claude" || rule.baseName === "Gemini 4" || rule.baseName === "Gemini") {
     return `${rule.baseName} ${formattedSuffix}`;
   }
   if (rule.baseName === "OpenAI Reasoning") {
@@ -22959,7 +22961,7 @@ async function main() {
   );
   const server = new McpServer({
     name: "usage-monitor",
-    version: "1.1.0"
+    version: "1.1.1"
   });
   server.registerTool(
     "usage_hud_control",

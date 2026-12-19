@@ -10,8 +10,23 @@
 
 | 版本标签 | 发布日期 | 摘要 |
 | :--- | :--- | :--- |
+| `[v1.1.1]` | `2026-12-19` | 修复 Gemini Helium 上下文上限与配额组识别异常，新增通用 Gemini 兜底规则 |
 | `[v1.1.0]` | `2026-12-18` | 官方纯色主题、50%–100% 统一不透明度、14 天统计、按时间模型分布与悬停联动、基础模型合并 |
 | `[v1.0.0]` | `2026-12-17` | macOS 原生悬浮 HUD、独立配置弹窗与交互式统计仪表盘首个发行版 |
+
+---
+
+## [v1.1.1] - 2026-12-19
+
+### 🐛 问题修复 (Fixed)
+- **修复 Gemini Helium 上下文上限识别异常**：新增 `/^gemini-(?:4-)?helium(?:-(.+))?$/i` 精确规则，解决会话日志中无版本号模型 ID `gemini-helium-high` 回退至 `200K` 上下文上限、`quotaFamily: "other"` 及无括号名称 `Gemini Helium High` 的问题，现统一识别为 `Gemini Helium (High)`、`1.00M` 上下文上限与 `gemini` 配额组。
+- **补充 Helium 配额分组匹配**：在 `agy-quota.ts` 的 `pickPrimaryGroup` Gemini 匹配条件中加入 `helium` 关键词。
+
+### ✨ 优化改进 (Changed)
+- **新增通用 Gemini 兜底规则**：在全部内置 Gemini 规则末尾新增 `/^gemini-(.+)$/i`（`1.00M` / `gemini` 配额组）并适配名称直连空格格式化，避免未来无版本号的 `gemini-<codename>-*` 模型再次回退到 `200K`。
+
+### ✅ 测试验证 (Tests)
+- 在 `scripts/test-mcp.mjs` 中新增隔离测试套件 `runHeliumSuite`，覆盖 `gemini-helium-high` 活跃会话识别、`gemini-helium-high`/`medium` 统计合并及未知代号 `gemini-argon-high` 通用兜底。
 
 ---
 
@@ -44,5 +59,6 @@
 - **独立弹出式配置面板（`⚙`）**：支持 8 项悬浮显示内容开关、自动隐藏与延迟配置、面板宽度滑块、悬浮与详情页统一背景不透明度调节以及恢复默认（持久化至 `state.json`）。
 - **运行态会话追踪**：严格跟随正在运行的会话，无运行中会话时保持显示上一个。
 
+[v1.1.1]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.1
 [v1.1.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.0
 [v1.0.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.0.0

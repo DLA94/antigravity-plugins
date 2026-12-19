@@ -170,7 +170,12 @@ export function pickPrimaryGroup(
       if (flash) return flash;
     }
     const pro = groups.find(
-      (g) => matchesKeyword(g, "pro") || matchesKeyword(g, "neon") || matchesKeyword(g, "carbon") || matchesKeyword(g, "gemini"),
+      (g) =>
+        matchesKeyword(g, "pro") ||
+        matchesKeyword(g, "neon") ||
+        matchesKeyword(g, "carbon") ||
+        matchesKeyword(g, "helium") ||
+        matchesKeyword(g, "gemini"),
     );
     if (pro) return pro;
   } else if (quotaFamily === "claude") {

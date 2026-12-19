@@ -22,10 +22,12 @@ const BUILTIN_MODEL_RULES: BuiltinModelRule[] = [
   { pattern: /^gemini-4-neon(?:-(.+))?$/i, baseName: "Gemini 4 Neon", contextLimit: 1_000_000, quotaFamily: "gemini" },
   { pattern: /^gemini-4-carbon(?:-(.+))?$/i, baseName: "Gemini 4 Carbon", contextLimit: 1_000_000, quotaFamily: "gemini" },
   { pattern: /^gemini-4-hydrogen(?:-(.+))?$/i, baseName: "Gemini 4 Hydrogen", contextLimit: 1_000_000, quotaFamily: "gemini" },
+  { pattern: /^gemini-(?:4-)?helium(?:-(.+))?$/i, baseName: "Gemini Helium", contextLimit: 1_000_000, quotaFamily: "gemini" },
   { pattern: /^gemini-4-(.+)$/i, baseName: "Gemini 4", contextLimit: 1_000_000, quotaFamily: "gemini" },
   { pattern: /^gemini-3(?:[.-](.+))?$/i, baseName: "Gemini 3", contextLimit: 1_000_000, quotaFamily: "gemini" },
   { pattern: /^gemini-2\.5(?:[.-](.+))?$/i, baseName: "Gemini 2.5", contextLimit: 1_000_000, quotaFamily: "gemini" },
   { pattern: /^gemini-2(?:[.-](.+))?$/i, baseName: "Gemini 2", contextLimit: 1_000_000, quotaFamily: "gemini" },
+  { pattern: /^gemini-(.+)$/i, baseName: "Gemini", contextLimit: 1_000_000, quotaFamily: "gemini" },
   { pattern: /^claude-((?:opus|sonnet)-(?:5|4-6)(?:[.-].+)?)$/i, baseName: "Claude", contextLimit: 1_000_000, quotaFamily: "claude" },
   { pattern: /^claude-(.+)$/i, baseName: "Claude", contextLimit: 200_000, quotaFamily: "claude" },
   { pattern: /^gpt-5(?:[.-](.+))?$/i, baseName: "GPT-5", contextLimit: 400_000, quotaFamily: "gpt" },
@@ -60,7 +62,7 @@ function formatRuleDisplayName(rule: BuiltinModelRule, match: RegExpMatchArray, 
     .map(titleCaseToken)
     .join(" ");
 
-  if (rule.baseName === "Claude" || rule.baseName === "Gemini 4") {
+  if (rule.baseName === "Claude" || rule.baseName === "Gemini 4" || rule.baseName === "Gemini") {
     return `${rule.baseName} ${formattedSuffix}`;
   }
   if (rule.baseName === "OpenAI Reasoning") {
