@@ -29,6 +29,10 @@ export class LsMetadataClient {
   private cachedMap = new Map<string, LsConversationMeta>();
   private inFlight: Promise<Map<string, LsConversationMeta>> | null = null;
 
+  getCachedMetadataMap(): Map<string, LsConversationMeta> {
+    return this.cachedMap;
+  }
+
   async getMetadataMap(): Promise<Map<string, LsConversationMeta>> {
     const lsAddress = process.env.ANTIGRAVITY_LS_ADDRESS?.trim();
     const csrfToken = process.env.ANTIGRAVITY_CSRF_TOKEN?.trim();

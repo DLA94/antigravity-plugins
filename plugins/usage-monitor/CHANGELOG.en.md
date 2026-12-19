@@ -10,9 +10,21 @@ All notable changes to **usage-monitor** are documented in this file. The format
 
 | Tag | Date | Summary |
 | :--- | :--- | :--- |
+| `[v1.1.2]` | `2026-12-19` | Fix Usage range switcher latency and stale-snapshot race, cache theme polling |
 | `[v1.1.1]` | `2026-12-19` | Fix Gemini Helium context limit & quota group detection, add generic Gemini fallback rule |
 | `[v1.1.0]` | `2026-12-18` | Official solid themes, 50%–100% unified opacity, 14d range, per-model timeline & hover cross-filtering, base-model aggregation |
 | `[v1.0.0]` | `2026-12-17` | Initial release: macOS native floating HUD, popup settings panel, and adjacent stats dashboard |
+
+---
+
+## [v1.1.2] - 2026-12-19
+
+### 🐛 Fixed
+- **Fix Usage range switcher latency and snap-back race**: Added `getCachedMetadataMap()` in `ls-client.ts` so `set_range` / `save_layout` / `reset_layout` bypass LS network calls and `agy` quota refreshes for instant response; added monotonic sequence guards (`snapshotSeq` / `lastSentSeq`) and post-await `selectedRange` re-reads in `hud-bridge.ts` to prevent stale polling snapshots from overwriting newly selected ranges.
+- **Client-side range guard and hit-target fix**: Added a 2-second `pendingRange` guard in `StatsDrawerPanel.swift` to drop stale in-flight snapshots and set `.fillEqually` on the range segmented control.
+
+### ✨ Changed
+- **Skip redundant theme polling redraws**: Cached `lastAppliedAppearanceKey` in `main.swift` so periodic polling only reapplies appearance when the resolved theme actually changes.
 
 ---
 
@@ -59,6 +71,7 @@ Initial release of **usage-monitor** inside the `DLA94/antigravity-plugins` mono
 - **Popup Settings Panel (`⚙`)**: Toggles all 8 HUD display items, auto-hide & delay settings, HUD width slider, shared background opacity synchronized identically across HUD and Stats Dashboard, and Reset Defaults with persistence in `state.json`.
 - **Active-Only Session Tracking**: Follows currently running conversations and holds the last tracked session when all conversations are idle.
 
+[v1.1.2]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.2
 [v1.1.1]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.1
 [v1.1.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.0
 [v1.0.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.0.0

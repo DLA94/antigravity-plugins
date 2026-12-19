@@ -22,9 +22,10 @@ final class HudController: NSObject {
     private var hasShownInitially = false
     private var hoverTimer: Timer?
     private var themePollTick = 0
+    private var lastAppliedAppearanceKey: String?
 
     func start() {
-        applyCurrentTheme()
+        applyCurrentTheme(force: true)
         wireCallbacks()
         tracker.start()
         startHoverTimer()
@@ -35,12 +36,17 @@ final class HudController: NSObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.applyCurrentTheme()
+            self?.applyCurrentTheme(force: true)
         }
     }
 
-    private func applyCurrentTheme() {
+    private func applyCurrentTheme(force: Bool = false) {
         let appearance = ThemeResolver.resolveAppearance(mode: currentTheme)
+        let key = appearance?.name.rawValue ?? "system"
+        if !force, key == lastAppliedAppearanceKey {
+            return
+        }
+        lastAppliedAppearanceKey = key
         hudPanel.applyAppearance(appearance)
         drawerPanel.applyAppearance(appearance)
         settingsPanel.applyAppearance(appearance)
@@ -119,7 +125,7 @@ final class HudController: NSObject {
             self.currentTheme = panelTheme
             self.lastInteractionAt = Date()
 
-            self.applyCurrentTheme()
+            self.applyCurrentTheme(force: true)
             self.hudPanel.applyBackgroundOpacity(self.currentBgOpacity)
             self.drawerPanel.applyBackgroundOpacity(self.currentBgOpacity)
             self.settingsPanel.applyBackgroundOpacity(self.currentBgOpacity)
@@ -148,7 +154,7 @@ final class HudController: NSObject {
             self.currentBgOpacity = 85
             self.currentTheme = "antigravity"
             self.lastInteractionAt = Date()
-            self.applyCurrentTheme()
+            self.applyCurrentTheme(force: true)
             self.hudPanel.applyBackgroundOpacity(85)
             self.drawerPanel.applyBackgroundOpacity(85)
             self.settingsPanel.applyBackgroundOpacity(85)
@@ -336,11 +342,11 @@ final class HudController: NSObject {
 
 let args = CommandLine.arguments
 if args.contains("--version") {
-    print("usage-hud 1.1.1")
+    print("usage-hud 1.1.2")
     exit(0)
 }
 if args.contains("--self-test") {
-    print("{\"ok\":true,\"binary\":\"usage-hud\",\"version\":\"1.1.1\"}")
+    print("{\"ok\":true,\"binary\":\"usage-hud\",\"version\":\"1.1.2\"}")
     exit(0)
 }
 

@@ -10,9 +10,21 @@
 
 | 版本标签 | 发布日期 | 摘要 |
 | :--- | :--- | :--- |
+| `[v1.1.2]` | `2026-12-19` | 修复 Usage 统计周期切换阻塞与回弹竞态，减少主题轮询无效重绘 |
 | `[v1.1.1]` | `2026-12-19` | 修复 Gemini Helium 上下文上限与配额组识别异常，新增通用 Gemini 兜底规则 |
 | `[v1.1.0]` | `2026-12-18` | 官方纯色主题、50%–100% 统一不透明度、14 天统计、按时间模型分布与悬停联动、基础模型合并 |
 | `[v1.0.0]` | `2026-12-17` | macOS 原生悬浮 HUD、独立配置弹窗与交互式统计仪表盘首个发行版 |
+
+---
+
+## [v1.1.2] - 2026-12-19
+
+### 🐛 问题修复 (Fixed)
+- **修复 Usage 统计周期切换阻塞与回弹**：在 `ls-client.ts` 新增 `getCachedMetadataMap()`，收到 `set_range` / `save_layout` / `reset_layout` 时跳过 LS 网络请求与 `agy` 配额刷新实现毫秒级响应；在 `hud-bridge.ts` 增加单调序号（`snapshotSeq` / `lastSentSeq`）并在异步刷新后重读最新 `selectedRange`，杜绝定时轮询旧快照覆盖新周期数据。
+- **客户端防回弹与热区优化**：在 `StatsDrawerPanel.swift` 新增 2 秒 `pendingRange` 在途旧快照保护，并为周期分段控件启用 `.fillEqually` 等宽分布。
+
+### ✨ 优化改进 (Changed)
+- **减少主题轮询无效重绘**：在 `main.swift` 缓存 `lastAppliedAppearanceKey`，仅在解析后的主题外观实际变化时刷新面板外观与模型区。
 
 ---
 
@@ -59,6 +71,7 @@
 - **独立弹出式配置面板（`⚙`）**：支持 8 项悬浮显示内容开关、自动隐藏与延迟配置、面板宽度滑块、悬浮与详情页统一背景不透明度调节以及恢复默认（持久化至 `state.json`）。
 - **运行态会话追踪**：严格跟随正在运行的会话，无运行中会话时保持显示上一个。
 
+[v1.1.2]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.2
 [v1.1.1]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.1
 [v1.1.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.0
 [v1.0.0]: https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.0.0

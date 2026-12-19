@@ -30,7 +30,7 @@
 
 | 插件 | 版本 | 支持平台 | 核心能力 | 文档与下载 |
 | :--- | :--- | :--- | :--- | :--- |
-| **[usage-monitor](./plugins/usage-monitor)** | `1.1.1` | `macOS` | 原生悬浮 HUD：贴靠左侧边栏实时展示当前模型、会话上下文（渐变进度条 + 压缩线）、Gemini/Claude 独立 `5h`/周官方配额；支持白色/黑色/跟随系统/与 Antigravity 一致主题、`50%–100%` 全局统一不透明度、边缘呼出与全联动自动隐藏、独立配置弹窗，以及 `1d/7d/14d/30d` 统计仪表盘（含按时间模型分布、悬停双图联动与按基础模型合并统计）。 | [中文文档](./plugins/usage-monitor/README.md) · [English](./plugins/usage-monitor/README.en.md) · [更新日志](./plugins/usage-monitor/CHANGELOG.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.1) |
+| **[usage-monitor](./plugins/usage-monitor)** | `1.1.2` | `macOS` | 原生悬浮 HUD：贴靠左侧边栏实时展示当前模型、会话上下文（渐变进度条 + 压缩线）、Gemini/Claude 独立 `5h`/周官方配额；支持白色/黑色/跟随系统/与 Antigravity 一致主题、`50%–100%` 全局统一不透明度、边缘呼出与全联动自动隐藏、独立配置弹窗，以及 `1d/7d/14d/30d` 统计仪表盘（含按时间模型分布、悬停双图联动与按基础模型合并统计）。 | [中文文档](./plugins/usage-monitor/README.md) · [English](./plugins/usage-monitor/README.en.md) · [更新日志](./plugins/usage-monitor/CHANGELOG.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/usage-monitor-v1.1.2) |
 | **[office-opener](./plugins/office-opener)** | `1.0.0` | `macOS` · `Windows` · `Linux` | 在 Antigravity 对话中将 `.doc`/`.docx`、`.pdf`、`.ppt`/`.pptx`、`.xls`/`.xlsx`、`.wps` 链接渲染为可点击卡片，一键拉起本机 **WPS Office**、**Microsoft Office** 或系统默认应用打开。 | [中文文档](./plugins/office-opener/README.md) · [English](./plugins/office-opener/README.en.md) · [更新日志](./plugins/office-opener/CHANGELOG.md) · [Release](https://github.com/DLA94/antigravity-plugins/releases/tag/office-opener-v1.0.0) |
 
 ---

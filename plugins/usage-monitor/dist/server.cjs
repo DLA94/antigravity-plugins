@@ -21864,6 +21864,8 @@ var HudBridge = class {
   stdoutBuf = "";
   lastFingerprint = "";
   lastPayload = null;
+  snapshotSeq = 0;
+  lastSentSeq = 0;
   disposed = false;
   pidFilePath;
   logFilePath;
@@ -21981,8 +21983,9 @@ var HudBridge = class {
       return;
     }
     if (msg.type === "set_range" && msg.range) {
+      this.appendLog(`set_range -> ${msg.range}`);
       this.storage.updateState({ selectedRange: msg.range });
-      void this.pushSnapshot(true, false);
+      void this.pushSnapshot(true, false, true);
       return;
     }
     if (msg.type === "save_layout") {
@@ -21999,12 +22002,12 @@ var HudBridge = class {
         ...msg.panelTheme ? { panelTheme: msg.panelTheme } : {},
         ...msg.hudDisplay && typeof msg.hudDisplay === "object" ? { hudDisplay: { ...current.hudDisplay, ...msg.hudDisplay } } : {}
       });
-      void this.pushSnapshot(true, false);
+      void this.pushSnapshot(true, false, true);
       return;
     }
     if (msg.type === "reset_layout") {
       this.storage.resetLayout();
-      void this.pushSnapshot(true, false);
+      void this.pushSnapshot(true, false, true);
       return;
     }
     if (msg.type === "refresh_now") {
@@ -22012,8 +22015,9 @@ var HudBridge = class {
     }
   }
   async pushSnapshot(forceSend, forceQuota, cachedQuotaOnly = false) {
+    const seq = ++this.snapshotSeq;
+    const lsMeta = cachedQuotaOnly ? this.lsClient.getCachedMetadataMap() : await this.lsClient.getMetadataMap();
     let layout = this.storage.getState();
-    const lsMeta = await this.lsClient.getMetadataMap();
     const snap = this.store.buildSnapshot({ layout, lsMeta });
     if (snap.trackedConversationId && snap.trackedConversationId !== layout.lastTrackedConversationId) {
       layout = this.storage.updateState({
@@ -22021,18 +22025,25 @@ var HudBridge = class {
       });
     }
     const quota = cachedQuotaOnly ? this.quotaClient.getCachedQuota(snap.trackedModelFamily, snap.trackedModelId) : await this.quotaClient.getQuota(snap.trackedModelFamily, snap.trackedModelId, forceQuota);
-    const fp = import_node_crypto.default.createHash("sha256").update(`${snap.dataHash}|${quota.fetchedAtMs}:${quota.status}:${quota.stale ? 1 : 0}`).digest("hex").slice(0, 20);
+    const latestLayout = this.storage.getState();
+    const finalLayout = latestLayout;
+    const finalSnap = latestLayout.selectedRange !== layout.selectedRange ? this.store.buildSnapshot({ layout: latestLayout, lsMeta }) : snap;
+    const fp = import_node_crypto.default.createHash("sha256").update(`${finalSnap.dataHash}|${quota.fetchedAtMs}:${quota.status}:${quota.stale ? 1 : 0}`).digest("hex").slice(0, 20);
     const payload = {
       fingerprint: fp,
       generatedAt: Date.now(),
-      trackedSession: snap.trackedSession,
-      todaySummary: snap.todaySummary,
-      rangeStats: snap.rangeStats,
+      trackedSession: finalSnap.trackedSession,
+      todaySummary: finalSnap.todaySummary,
+      rangeStats: finalSnap.rangeStats,
       quota,
-      layout
+      layout: finalLayout
     };
+    if (seq < this.lastSentSeq) {
+      return this.lastPayload ?? payload;
+    }
     this.lastPayload = payload;
     if (forceSend || fp !== this.lastFingerprint) {
+      this.lastSentSeq = seq;
       this.lastFingerprint = fp;
       this.sendToChild({ type: "snapshot", payload });
     }
@@ -22105,6 +22116,9 @@ var LsMetadataClient = class {
   cachedAt = 0;
   cachedMap = /* @__PURE__ */ new Map();
   inFlight = null;
+  getCachedMetadataMap() {
+    return this.cachedMap;
+  }
   async getMetadataMap() {
     const lsAddress = process.env.ANTIGRAVITY_LS_ADDRESS?.trim();
     const csrfToken = process.env.ANTIGRAVITY_CSRF_TOKEN?.trim();
@@ -22961,7 +22975,7 @@ async function main() {
   );
   const server = new McpServer({
     name: "usage-monitor",
-    version: "1.1.1"
+    version: "1.1.2"
   });
   server.registerTool(
     "usage_hud_control",

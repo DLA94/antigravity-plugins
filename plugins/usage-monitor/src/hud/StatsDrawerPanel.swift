@@ -605,6 +605,8 @@ final class StatsDrawerPanel: NSPanel {
 
     private(set) var isDrawerOpen = false
     private var isAnimating = false
+    private var pendingRange: String? = nil
+    private var pendingRangeAt: Date = .distantPast
 
     override var canBecomeKey: Bool { true }
 
@@ -786,6 +788,7 @@ final class StatsDrawerPanel: NSPanel {
 
         segmented.target = self
         segmented.action = #selector(handleRangeChanged)
+        segmented.segmentDistribution = .fillEqually
         segmented.selectedSegment = 0
 
         let headerStack = NSStackView(views: [headerTop, segmented])
@@ -1071,7 +1074,10 @@ final class StatsDrawerPanel: NSPanel {
     @objc private func handleRangeChanged() {
         let map = ["1d", "7d", "14d", "30d"]
         let idx = max(0, min(3, segmented.selectedSegment))
-        onRangeChange?(map[idx])
+        let chosen = map[idx]
+        pendingRange = chosen
+        pendingRangeAt = Date()
+        onRangeChange?(chosen)
     }
 
     private func makeQuotaBucketRow(bucket: QuotaBucket, isWeekly: Bool) -> NSView {
@@ -1190,6 +1196,15 @@ final class StatsDrawerPanel: NSPanel {
     }
 
     func update(payload: HudPayload) {
+        if let pending = pendingRange {
+            if payload.rangeStats.range == pending {
+                pendingRange = nil
+            } else if Date().timeIntervalSince(pendingRangeAt) < 2.0 {
+                return
+            } else {
+                pendingRange = nil
+            }
+        }
         latestPayload = payload
         applyBackgroundOpacity(payload.layout.panelBgOpacity ?? 85)
         switch payload.rangeStats.range {

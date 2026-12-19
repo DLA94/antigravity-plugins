@@ -36,6 +36,8 @@ export class HudBridge {
   private stdoutBuf = "";
   private lastFingerprint = "";
   private lastPayload: HudPayload | null = null;
+  private snapshotSeq = 0;
+  private lastSentSeq = 0;
   private disposed = false;
   private readonly pidFilePath: string;
   private readonly logFilePath: string;
@@ -187,8 +189,9 @@ export class HudBridge {
     }
 
     if (msg.type === "set_range" && msg.range) {
+      this.appendLog(`set_range -> ${msg.range}`);
       this.storage.updateState({ selectedRange: msg.range });
-      void this.pushSnapshot(true, false);
+      void this.pushSnapshot(true, false, true);
       return;
     }
 
@@ -208,13 +211,13 @@ export class HudBridge {
           ? { hudDisplay: { ...current.hudDisplay, ...msg.hudDisplay } }
           : {}),
       });
-      void this.pushSnapshot(true, false);
+      void this.pushSnapshot(true, false, true);
       return;
     }
 
     if (msg.type === "reset_layout") {
       this.storage.resetLayout();
-      void this.pushSnapshot(true, false);
+      void this.pushSnapshot(true, false, true);
       return;
     }
 
@@ -224,8 +227,11 @@ export class HudBridge {
   }
 
   async pushSnapshot(forceSend: boolean, forceQuota: boolean, cachedQuotaOnly = false): Promise<HudPayload> {
+    const seq = ++this.snapshotSeq;
+    const lsMeta = cachedQuotaOnly
+      ? this.lsClient.getCachedMetadataMap()
+      : await this.lsClient.getMetadataMap();
     let layout = this.storage.getState();
-    const lsMeta = await this.lsClient.getMetadataMap();
     const snap = this.store.buildSnapshot({ layout, lsMeta });
 
     if (
@@ -241,24 +247,37 @@ export class HudBridge {
       ? this.quotaClient.getCachedQuota(snap.trackedModelFamily, snap.trackedModelId)
       : await this.quotaClient.getQuota(snap.trackedModelFamily, snap.trackedModelId, forceQuota);
 
+    // Re-check layout after async quota refresh; if selectedRange changed while awaiting, rebuild fast with latest layout.
+    const latestLayout = this.storage.getState();
+    const finalLayout = latestLayout;
+    const finalSnap =
+      latestLayout.selectedRange !== layout.selectedRange
+        ? this.store.buildSnapshot({ layout: latestLayout, lsMeta })
+        : snap;
+
     const fp = crypto
       .createHash("sha256")
-      .update(`${snap.dataHash}|${quota.fetchedAtMs}:${quota.status}:${quota.stale ? 1 : 0}`)
+      .update(`${finalSnap.dataHash}|${quota.fetchedAtMs}:${quota.status}:${quota.stale ? 1 : 0}`)
       .digest("hex")
       .slice(0, 20);
 
     const payload: HudPayload = {
       fingerprint: fp,
       generatedAt: Date.now(),
-      trackedSession: snap.trackedSession,
-      todaySummary: snap.todaySummary,
-      rangeStats: snap.rangeStats,
+      trackedSession: finalSnap.trackedSession,
+      todaySummary: finalSnap.todaySummary,
+      rangeStats: finalSnap.rangeStats,
       quota,
-      layout,
+      layout: finalLayout,
     };
+
+    if (seq < this.lastSentSeq) {
+      return this.lastPayload ?? payload;
+    }
 
     this.lastPayload = payload;
     if (forceSend || fp !== this.lastFingerprint) {
+      this.lastSentSeq = seq;
       this.lastFingerprint = fp;
       this.sendToChild({ type: "snapshot", payload });
     }

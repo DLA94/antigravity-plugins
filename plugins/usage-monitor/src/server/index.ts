@@ -50,7 +50,7 @@ async function main() {
 
   const server = new McpServer({
     name: "usage-monitor",
-    version: "1.1.1",
+    version: "1.1.2",
   });
 
   // Plain non-UI tool: NEVER registers aux_pane or global entrypoints.
